@@ -31,25 +31,299 @@
   </script>
 
   <style>
+
+    /* Keep body background transparent so the fixed wallpaper shows through */
+body {
+  position: relative;
+  background-color: #0b131e; /* fallback while image loads */
+}
+
+/* Layer 1: Fixed blurred mountain wallpaper */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  background: url("bg.jpg") center center / cover no-repeat;
+  transform: scale(1.08); /* hides soft edges caused by blur */
+  filter: blur(18px) brightness(1.12) saturate(1.1);
+  transition: filter 0.45s ease;
+  will-change: filter;
+}
+
+/* Layer 2: Adaptive Light Mode veil (keeps dark text & light glass super readable) */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    180deg,
+    rgba(241, 246, 251, 0.72) 0%,
+    rgba(232, 240, 248, 0.62) 100%
+  );
+  transition: background 0.45s ease;
+  pointer-events: none;
+}
+
+/* Dark Mode adaptation: darker, richer wallpaper + deep night tint */
+html.dark body::before {
+  filter: blur(20px) brightness(0.55) contrast(1.08) saturate(1.15);
+}
+
+html.dark body::after {
+  background: linear-gradient(
+    180deg,
+    rgba(7, 13, 22, 0.45) 0%,
+    rgba(6, 11, 19, 0.68) 100%
+  );
+}
+
+/* Hide wallpaper when printing so the PDF report stays clean white */
+@media print {
+  body::before,
+  body::after {
+    display: none !important;
+  }
+}
+    /* =========================================================================
+       APPLE LIQUID GLASS DESIGN SYSTEM — LIGHT & DARK TOKENS
+       ========================================================================= */
+    :root {
+      --lg-canvas: #eef2f9;
+      --lg-ambient-1: rgba(125, 178, 255, 0.26);
+      --lg-ambient-2: rgba(167, 139, 250, 0.20);
+      --lg-ambient-3: rgba(255, 255, 255, 0.72);
+
+      --lg-surface: rgba(255, 255, 255, 0.62);
+      --lg-surface-elevated: rgba(255, 255, 255, 0.76);
+      --lg-surface-subtle: rgba(255, 255, 255, 0.44);
+      --lg-surface-recessed: rgba(241, 245, 252, 0.62);
+      --lg-surface-hover: rgba(255, 255, 255, 0.84);
+
+      --lg-border: rgba(255, 255, 255, 0.72);
+      --lg-border-subtle: rgba(15, 23, 42, 0.08);
+      --lg-specular-top: rgba(255, 255, 255, 0.92);
+      --lg-specular-sheen: linear-gradient(135deg, rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0.10) 42%, rgba(255, 255, 255, 0) 68%);
+
+      --lg-shadow-nav: 0 8px 30px -8px rgba(15, 23, 42, 0.09), 0 1px 3px rgba(15, 23, 42, 0.04);
+      --lg-shadow-card: 0 10px 32px -12px rgba(15, 23, 42, 0.08), 0 2px 6px -1px rgba(15, 23, 42, 0.03);
+      --lg-shadow-modal: 0 24px 64px -16px rgba(15, 23, 42, 0.24), 0 4px 16px -4px rgba(15, 23, 42, 0.08);
+      --lg-shadow-btn: 0 2px 8px -2px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+      --lg-shadow-primary: 0 6px 18px -4px rgba(79, 70, 229, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+
+      --lg-blur-nav: 22px;
+      --lg-blur-card: 18px;
+      --lg-blur-modal: 28px;
+      --lg-sat: 185%;
+    }
+
+    .dark {
+      --lg-canvas: #070b14;
+      --lg-ambient-1: rgba(56, 97, 212, 0.22);
+      --lg-ambient-2: rgba(99, 102, 241, 0.14);
+      --lg-ambient-3: rgba(20, 124, 138, 0.13);
+
+      --lg-surface: rgba(20, 27, 45, 0.56);
+      --lg-surface-elevated: rgba(26, 35, 58, 0.72);
+      --lg-surface-subtle: rgba(15, 22, 38, 0.48);
+      --lg-surface-recessed: rgba(10, 15, 28, 0.56);
+      --lg-surface-hover: rgba(33, 44, 72, 0.68);
+
+      --lg-border: rgba(255, 255, 255, 0.12);
+      --lg-border-subtle: rgba(255, 255, 255, 0.07);
+      --lg-specular-top: rgba(255, 255, 255, 0.18);
+      --lg-specular-sheen: linear-gradient(135deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.02) 40%, rgba(255, 255, 255, 0) 65%);
+
+      --lg-shadow-nav: 0 12px 36px -8px rgba(0, 0, 0, 0.52), 0 1px 2px rgba(0, 0, 0, 0.35);
+      --lg-shadow-card: 0 12px 36px -12px rgba(0, 0, 0, 0.45), 0 2px 8px -2px rgba(0, 0, 0, 0.3);
+      --lg-shadow-modal: 0 28px 72px -14px rgba(0, 0, 0, 0.72), 0 4px 18px rgba(0, 0, 0, 0.4);
+      --lg-shadow-btn: 0 2px 10px -2px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      --lg-shadow-primary: 0 6px 20px -4px rgba(99, 102, 241, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+
+      --lg-sat: 165%;
+    }
+
+    /* Ambient Translucent Canvas */
+    body.lg-body {
+      background-color: var(--lg-canvas);
+      background-image:
+        radial-gradient(ellipse 68% 52% at 12% 0%, var(--lg-ambient-1) 0%, transparent 62%),
+        radial-gradient(ellipse 58% 48% at 88% 8%, var(--lg-ambient-2) 0%, transparent 60%),
+        radial-gradient(ellipse 70% 55% at 50% 100%, var(--lg-ambient-3) 0%, transparent 65%);
+      background-attachment: fixed;
+      transition: background-color 260ms ease, color 260ms ease;
+    }
+
+    /* Floating Glass Navigation */
+    .lg-nav {
+      position: relative;
+      background: var(--lg-surface-elevated);
+      -webkit-backdrop-filter: blur(var(--lg-blur-nav)) saturate(var(--lg-sat));
+      backdrop-filter: blur(var(--lg-blur-nav)) saturate(var(--lg-sat));
+      border: 1px solid var(--lg-border);
+      box-shadow: var(--lg-shadow-nav), inset 0 1px 0.5px var(--lg-specular-top);
+      transition: background-color 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
+    }
+
+    /* Primary Liquid Glass Surface */
+    .lg-card {
+      position: relative;
+      background: var(--lg-surface);
+      -webkit-backdrop-filter: blur(var(--lg-blur-card)) saturate(var(--lg-sat));
+      backdrop-filter: blur(var(--lg-blur-card)) saturate(var(--lg-sat));
+      border: 1px solid var(--lg-border);
+      box-shadow: var(--lg-shadow-card), inset 0 1px 0.5px var(--lg-specular-top);
+      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease, background-color 220ms ease, border-color 220ms ease;
+    }
+    .lg-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: var(--lg-specular-sheen);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .lg-card > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    .lg-kpi:hover {
+      transform: translateY(-2px);
+      background: var(--lg-surface-elevated);
+    }
+
+    /* Quieter Nested Glass Surface */
+    .lg-card-subtle {
+      background: var(--lg-surface-subtle);
+      border: 1px solid var(--lg-border-subtle);
+      box-shadow: inset 0 1px 0 var(--lg-specular-top);
+    }
+
+    /* Recessed Translucent Inputs & Selects */
+    .lg-input {
+      background: var(--lg-surface-recessed);
+      border: 1px solid var(--lg-border-subtle);
+      box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.04);
+      transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+    }
+    .lg-input:hover {
+      background: var(--lg-surface-elevated);
+    }
+    .lg-input:focus {
+      outline: none;
+      background: var(--lg-surface-elevated);
+      border-color: rgba(79, 70, 229, 0.55);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.16);
+    }
+    .dark .lg-input:focus {
+      border-color: rgba(129, 140, 248, 0.65);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.24);
+    }
+
+    /* Tactile Glass Buttons */
+    .lg-btn {
+      background: var(--lg-surface-elevated);
+      border: 1px solid var(--lg-border);
+      box-shadow: var(--lg-shadow-btn);
+      transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+    }
+    .lg-btn:hover {
+      background: var(--lg-surface-hover);
+      transform: translateY(-1px);
+    }
+    .lg-btn:active {
+      transform: scale(0.985);
+    }
+
+    .lg-btn-primary {
+      background: linear-gradient(180deg, #5b54f0 0%, #4338ca 100%);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: var(--lg-shadow-primary);
+      color: #ffffff;
+      transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), filter 180ms ease, box-shadow 180ms ease;
+    }
+    .lg-btn-primary:hover {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+    }
+    .lg-btn-primary:active {
+      transform: scale(0.985);
+    }
+
+    .lg-btn-danger {
+      background: linear-gradient(180deg, #f43f5e 0%, #e11d48 100%);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: 0 6px 18px -4px rgba(225, 29, 72, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+      color: #ffffff;
+      transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), filter 180ms ease;
+    }
+    .lg-btn-danger:hover {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+    }
+    .lg-btn-danger:active {
+      transform: scale(0.985);
+    }
+
+    /* Elevated Frosted Glass Modals */
+    .lg-modal-panel {
+      position: relative;
+      background: var(--lg-surface-elevated);
+      -webkit-backdrop-filter: blur(var(--lg-blur-modal)) saturate(var(--lg-sat));
+      backdrop-filter: blur(var(--lg-blur-modal)) saturate(var(--lg-sat));
+      border: 1px solid var(--lg-border);
+      box-shadow: var(--lg-shadow-modal), inset 0 1px 0.5px var(--lg-specular-top);
+      animation: lgModalIn 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes lgModalIn {
+      from { opacity: 0; transform: translateY(8px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Floating Glass Toast */
+    .lg-toast {
+      background: rgba(15, 23, 42, 0.84);
+      -webkit-backdrop-filter: blur(18px) saturate(180%);
+      backdrop-filter: blur(18px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 14px 36px -8px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+
+    /* Segmented Control */
+    .lg-segmented {
+      background: var(--lg-surface-recessed);
+      border: 1px solid var(--lg-border-subtle);
+      box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.06);
+    }
+
     .modal-hidden {
       display: none !important;
-    }
-    .card-shadow {
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.03);
-    }
-    .dark .card-shadow {
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25), 0 4px 16px rgba(0, 0, 0, 0.2);
     }
     .print-only {
       display: none;
     }
+
+    /* Respect Reduced Motion */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    /* Clean Ink-Friendly Academic Print Report */
     @media print {
       * {
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
       }
-      html, body, html.dark, html.dark body {
+      html, body, body.lg-body, html.dark, html.dark body, html.dark body.lg-body {
         background: #ffffff !important;
+        background-image: none !important;
         color: #0f172a !important;
       }
       .no-print {
@@ -73,17 +347,15 @@
         break-inside: avoid !important;
         page-break-inside: avoid !important;
       }
-      .card-shadow, .dark .card-shadow {
+      .lg-card, .lg-card-subtle, .lg-nav {
+        background: #ffffff !important;
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
         box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
       }
-      html.dark .bg-white,
-      html.dark .dark\:bg-slate-900,
-      html.dark .dark\:bg-slate-950,
-      html.dark .dark\:bg-slate-800,
-      html.dark .dark\:bg-slate-800\/70,
-      html.dark .dark\:bg-slate-800\/90,
-      html.dark .dark\:bg-slate-950\/30 {
-        background-color: #ffffff !important;
+      .lg-card::before {
+        display: none !important;
       }
       html.dark .dark\:text-white,
       html.dark .dark\:text-slate-100,
@@ -94,14 +366,10 @@
       html.dark .dark\:text-slate-400 {
         color: #475569 !important;
       }
-      html.dark .dark\:border-slate-800,
-      html.dark .dark\:border-slate-700,
-      html.dark .dark\:border-slate-700\/80 {
-        border-color: #e2e8f0 !important;
-      }
       input, select {
         border-color: transparent !important;
         background-color: transparent !important;
+        box-shadow: none !important;
         color: #0f172a !important;
         appearance: none !important;
         -webkit-appearance: none !important;
@@ -109,11 +377,11 @@
     }
   </style>
 </head>
-<body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans antialiased min-h-screen flex flex-col transition-colors duration-200">
+<body class="lg-body text-slate-900 dark:text-slate-100 font-sans antialiased min-h-screen flex flex-col selection:bg-indigo-500/20">
 
-  <!-- Toast Notification Bar -->
+  <!-- Floating Glass Toast Notification -->
   <div id="toast" role="status" aria-live="polite" class="fixed bottom-5 right-5 z-50 translate-y-16 opacity-0 pointer-events-none transition-all duration-300 no-print">
-    <div class="flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-800 text-white text-xs font-semibold shadow-xl border border-slate-700/80">
+    <div class="lg-toast flex items-center gap-2.5 px-4 py-2.5 rounded-2xl text-white text-xs font-semibold">
       <span id="toastDot" class="w-2.5 h-2.5 rounded-full shrink-0 bg-emerald-400"></span>
       <span id="toastMessage">Saved</span>
     </div>
@@ -122,19 +390,19 @@
   <!-- Clear All Confirmation Modal -->
   <div id="confirmModal" class="modal-hidden fixed inset-0 z-50 overflow-y-auto no-print" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
     <div class="flex items-center justify-center min-h-screen px-4 py-6">
-      <div id="confirmBackdrop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm"></div>
-      <div class="relative z-10 w-full max-w-sm bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-4">
-        <div class="space-y-1">
-          <h3 id="confirmModalTitle" class="text-base font-bold text-slate-900 dark:text-white">Clear All Semesters?</h3>
-          <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+      <div id="confirmBackdrop" class="fixed inset-0 bg-slate-950/45 backdrop-blur-md"></div>
+      <div class="lg-modal-panel relative z-10 w-full max-w-sm rounded-3xl p-6 space-y-4">
+        <div class="space-y-1.5">
+          <h3 id="confirmModalTitle" class="text-base font-bold tracking-tight text-slate-900 dark:text-white">Clear All Semesters?</h3>
+          <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
             This will remove all entered semesters and courses from this browser and reset to a blank Semester 1.
           </p>
         </div>
         <div class="flex items-center justify-end gap-2 pt-2">
-          <button type="button" id="btnCancelClear" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors">
+          <button type="button" id="btnCancelClear" class="lg-btn px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200">
             Cancel
           </button>
-          <button type="button" id="btnConfirmClear" class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition-colors">
+          <button type="button" id="btnConfirmClear" class="lg-btn-danger px-4 py-2 rounded-xl text-xs font-bold">
             Clear All
           </button>
         </div>
@@ -145,17 +413,17 @@
   <!-- Unified Add Semester & Amizone Screenshot Scanner Modal -->
   <div id="ocrModal" class="modal-hidden fixed inset-0 z-40 overflow-y-auto no-print" role="dialog" aria-modal="true" aria-labelledby="ocrModalTitle">
     <div class="flex items-center justify-center min-h-screen px-4 py-6">
-      <div id="ocrBackdrop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm"></div>
-      <div class="relative z-10 w-full max-w-2xl bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+      <div id="ocrBackdrop" class="fixed inset-0 bg-slate-950/45 backdrop-blur-md"></div>
+      <div class="lg-modal-panel relative z-10 w-full max-w-2xl rounded-3xl overflow-hidden">
 
         <!-- Modal Header -->
-        <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+        <div class="px-6 py-4 border-b border-slate-200/60 dark:border-white/10 flex items-center justify-between gap-3">
           <div>
-            <h3 id="ocrModalTitle" class="text-base font-bold text-slate-900 dark:text-white">Add Semester</h3>
+            <h3 id="ocrModalTitle" class="text-base font-bold tracking-tight text-slate-900 dark:text-white">Add Semester</h3>
             <p id="ocrModalSubtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Enter grades manually or scan your Amizone result screenshot</p>
           </div>
-          <button type="button" id="btnCloseOcr" aria-label="Close modal" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <button type="button" id="btnCloseOcr" aria-label="Close modal" class="lg-btn p-2 rounded-xl text-slate-500 hover:text-slate-800 dark:text-slate-300 dark:hover:text-white">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
@@ -165,11 +433,11 @@
         <div class="p-5 sm:p-6 space-y-4 max-h-[82vh] overflow-y-auto">
 
           <!-- Segmented Mode Switcher (Add Manually vs Scan Screenshot) -->
-          <div id="addSemTabs" class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80">
-            <button type="button" id="tabAddManual" class="px-3 py-2 rounded-lg text-xs font-semibold transition-all bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm">
+          <div id="addSemTabs" class="lg-segmented grid grid-cols-2 gap-1.5 p-1 rounded-2xl">
+            <button type="button" id="tabAddManual" class="px-3 py-2 rounded-xl text-xs font-semibold transition-all bg-white/90 dark:bg-white/15 text-indigo-600 dark:text-indigo-300 shadow-sm">
               Add Manually
             </button>
-            <button type="button" id="tabAddScan" class="px-3 py-2 rounded-lg text-xs font-semibold transition-all text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white">
+            <button type="button" id="tabAddScan" class="px-3 py-2 rounded-xl text-xs font-semibold transition-all text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white">
               Scan Amizone Screenshot
             </button>
           </div>
@@ -178,20 +446,20 @@
           <div id="manualAddPanel" class="space-y-4">
             <div>
               <label for="manualSemName" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Semester Title</label>
-              <input id="manualSemName" type="text" placeholder="e.g. Semester 2" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-600" />
+              <input id="manualSemName" type="text" placeholder="e.g. Semester 2" class="lg-input w-full px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-900 dark:text-white" />
             </div>
 
             <div>
               <span class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Entry Mode</span>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 cursor-pointer hover:border-indigo-400 transition-colors">
+                <label class="lg-card-subtle flex items-start gap-2.5 p-3.5 rounded-2xl cursor-pointer hover:border-indigo-400/70 transition-colors">
                   <input type="radio" name="manualSemMode" value="courses" checked class="mt-0.5 text-indigo-600 focus:ring-indigo-600" />
                   <div>
                     <div class="text-xs font-bold text-slate-900 dark:text-white">Course-by-Course</div>
                     <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Starts with 3 blank editable course rows</div>
                   </div>
                 </label>
-                <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 cursor-pointer hover:border-indigo-400 transition-colors">
+                <label class="lg-card-subtle flex items-start gap-2.5 p-3.5 rounded-2xl cursor-pointer hover:border-indigo-400/70 transition-colors">
                   <input type="radio" name="manualSemMode" value="direct" class="mt-0.5 text-indigo-600 focus:ring-indigo-600" />
                   <div>
                     <div class="text-xs font-bold text-slate-900 dark:text-white">Direct SGPA &amp; Credits</div>
@@ -201,11 +469,11 @@
               </div>
             </div>
 
-            <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
-              <button type="button" id="btnCancelManual" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors">
+            <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-200/60 dark:border-white/10">
+              <button type="button" id="btnCancelManual" class="lg-btn px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200">
                 Cancel
               </button>
-              <button type="button" id="btnCreateManualSem" class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition-colors">
+              <button type="button" id="btnCreateManualSem" class="lg-btn-primary px-4 py-2 rounded-xl text-xs font-bold">
                 Create Semester
               </button>
             </div>
@@ -215,7 +483,7 @@
           <div id="scanAddPanel" class="hidden space-y-4">
 
             <!-- 3-Step Mobile Quick Tip -->
-            <div class="rounded-xl p-3.5 bg-amber-50/90 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 space-y-1.5">
+            <div class="rounded-2xl p-3.5 bg-amber-50/75 dark:bg-amber-950/35 border border-amber-300/60 dark:border-amber-700/40 space-y-1.5">
               <div class="flex items-center justify-between gap-2">
                 <span class="text-xs font-bold text-amber-900 dark:text-amber-300">On Mobile? Quick Tip</span>
                 <span class="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">100% Local &amp; Private</span>
@@ -228,23 +496,23 @@
             </div>
 
             <!-- Target Semester Selector -->
-            <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800/60 px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700">
+            <div class="lg-card-subtle flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl">
               <label for="ocrTargetSelect" class="text-xs font-semibold text-slate-700 dark:text-slate-300">Import Destination:</label>
-              <select id="ocrTargetSelect" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-600"></select>
+              <select id="ocrTargetSelect" class="lg-input px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-800 dark:text-slate-100"></select>
             </div>
 
             <!-- Drag & Drop / File Picker / Paste Zone -->
-            <div id="ocrDropZone" tabindex="0" class="border-2 border-dashed border-indigo-300 dark:border-indigo-800/80 bg-indigo-50/40 dark:bg-indigo-950/20 hover:bg-indigo-50/80 dark:hover:bg-indigo-950/30 rounded-2xl p-5 text-center transition-all cursor-pointer">
+            <div id="ocrDropZone" tabindex="0" class="border-2 border-dashed border-indigo-400/50 dark:border-indigo-400/35 bg-indigo-50/35 dark:bg-indigo-950/25 hover:bg-indigo-50/65 dark:hover:bg-indigo-950/40 rounded-2xl p-5 text-center transition-all cursor-pointer">
               <input type="file" id="ocrFileInput" accept="image/*" multiple class="hidden" />
 
               <div id="ocrIdleState" class="space-y-1.5 pointer-events-none">
-                <div class="w-10 h-10 mx-auto rounded-xl bg-indigo-100 dark:bg-indigo-900/60 text-indigo-600 dark:text-indigo-300 flex items-center justify-center">
+                <div class="w-10 h-10 mx-auto rounded-2xl bg-indigo-500/15 dark:bg-indigo-400/15 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20 flex items-center justify-center">
                   <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
                   </svg>
                 </div>
                 <p class="text-sm font-semibold text-slate-800 dark:text-slate-100">
-                  Click to select screenshots, drag &amp; drop, or press <kbd class="px-1.5 py-0.5 text-xs font-mono bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded">Ctrl+V</kbd>
+                  Click to select screenshots, drag &amp; drop, or press <kbd class="px-1.5 py-0.5 text-xs font-mono bg-white/80 dark:bg-white/10 border border-slate-300/70 dark:border-white/15 rounded-md">Ctrl+V</kbd>
                 </p>
                 <p class="text-xs text-slate-500 dark:text-slate-400">
                   Supports multiple Amizone Exam Result screenshots (PNG, JPG, WebP)
@@ -256,8 +524,8 @@
                   <span id="ocrStatusText" class="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate">Preparing...</span>
                   <span id="ocrPercentText" class="text-xs font-mono font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">0%</span>
                 </div>
-                <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
-                  <div id="ocrProgressBar" class="h-full rounded-full bg-indigo-600 transition-all duration-200" style="width: 5%;"></div>
+                <div class="w-full h-2 rounded-full bg-slate-200/80 dark:bg-white/10 overflow-hidden">
+                  <div id="ocrProgressBar" class="h-full rounded-full bg-gradient-to-r from-indigo-600 to-indigo-400 transition-all duration-200" style="width: 5%;"></div>
                 </div>
               </div>
             </div>
@@ -267,13 +535,13 @@
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <span id="ocrQueueCountLabel" class="text-xs font-semibold text-slate-700 dark:text-slate-300">0 screenshots queued</span>
                 <div class="flex flex-wrap items-center gap-2">
-                  <button type="button" id="btnOcrAddMore" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors">
+                  <button type="button" id="btnOcrAddMore" class="lg-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200">
                     + Add More
                   </button>
-                  <button type="button" id="btnOcrClearQueue" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 dark:hover:bg-rose-900/50 text-rose-600 dark:text-rose-400 transition-colors">
+                  <button type="button" id="btnOcrClearQueue" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/20 transition-colors">
                     Clear Queue
                   </button>
-                  <button type="button" id="btnRunOcrScan" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition-colors">
+                  <button type="button" id="btnRunOcrScan" class="lg-btn-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold">
                     Scan Screenshots
                   </button>
                 </div>
@@ -283,21 +551,21 @@
 
             <!-- Editable Review Table & Raw OCR Details -->
             <div id="ocrResultSection" class="hidden space-y-3">
-              <div id="ocrResultBanner" class="rounded-xl p-3.5 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 space-y-2">
+              <div id="ocrResultBanner" class="rounded-2xl p-3.5 bg-emerald-50/75 dark:bg-emerald-950/35 border border-emerald-300/60 dark:border-emerald-700/40 space-y-2">
                 <div class="text-xs text-emerald-900 dark:text-emerald-200">
                   <strong id="ocrResultSummary">Detected 0 courses</strong>
                   <span class="block text-[11px] opacity-85 mt-0.5">Verify or edit any row below, then click Apply to Semester.</span>
                 </div>
                 <details class="text-xs">
                   <summary class="cursor-pointer font-semibold text-emerald-700 dark:text-emerald-300 select-none">View Raw OCR Text</summary>
-                  <pre id="ocrRawTextBox" class="mt-2 max-h-40 overflow-auto p-2.5 rounded-lg bg-white/90 dark:bg-slate-950/90 border border-emerald-200 dark:border-slate-700 text-[10px] font-mono text-slate-700 dark:text-slate-300 whitespace-pre-wrap"></pre>
+                  <pre id="ocrRawTextBox" class="mt-2 max-h-40 overflow-auto p-2.5 rounded-xl bg-white/85 dark:bg-slate-950/80 border border-emerald-200/70 dark:border-white/10 text-[10px] font-mono text-slate-700 dark:text-slate-300 whitespace-pre-wrap"></pre>
                 </details>
               </div>
 
-              <div id="ocrReviewTableWrap" class="hidden rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden bg-slate-50/50 dark:bg-slate-900/30">
+              <div id="ocrReviewTableWrap" class="hidden lg-card-subtle rounded-2xl overflow-hidden">
                 <div class="overflow-x-auto max-h-60">
                   <table class="w-full text-left border-collapse">
-                    <thead class="sticky top-0 bg-slate-100 dark:bg-slate-800 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    <thead class="sticky top-0 bg-white/85 dark:bg-slate-900/90 backdrop-blur text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                       <tr>
                         <th class="py-2 px-2.5">Course Title / Code</th>
                         <th class="py-2 px-1.5 text-center w-16">ACU</th>
@@ -306,17 +574,17 @@
                         <th class="py-2 px-1.5 w-8"></th>
                       </tr>
                     </thead>
-                    <tbody id="ocrReviewTbody" class="divide-y divide-slate-200/70 dark:divide-slate-800"></tbody>
+                    <tbody id="ocrReviewTbody" class="divide-y divide-slate-200/60 dark:divide-white/10"></tbody>
                   </table>
                 </div>
-                <div class="px-3 py-2.5 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                <div class="px-3.5 py-2.5 bg-white/60 dark:bg-slate-900/60 border-t border-slate-200/60 dark:border-white/10 flex flex-wrap items-center justify-between gap-2">
                   <div class="flex items-center gap-2">
-                    <button type="button" id="btnAddOcrRow" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors">
+                    <button type="button" id="btnAddOcrRow" class="lg-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200">
                       + Add Row
                     </button>
                     <span id="ocrDetectedSemBadge" class="text-[11px] font-medium text-slate-500 dark:text-slate-400"></span>
                   </div>
-                  <button type="button" id="btnApplyOcr" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition-colors">
+                  <button type="button" id="btnApplyOcr" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-b from-emerald-500 to-emerald-600 hover:brightness-105 text-white shadow-sm transition-all">
                     Add Scanned Semester
                   </button>
                 </div>
@@ -330,53 +598,53 @@
     </div>
   </div>
 
-  <!-- Top Navigation Header -->
-  <header class="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800 no-print">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+  <!-- Floating Liquid Glass Navigation Bar -->
+  <header class="sticky top-0 sm:top-3 z-30 px-0 sm:px-4 lg:px-6 no-print">
+    <div class="lg-nav max-w-7xl mx-auto sm:rounded-2xl px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-700 text-white flex items-center justify-center shadow-md shadow-indigo-500/25 border border-white/25 shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5z" />
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
           </svg>
         </div>
-        <div>
-          <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white">Amity CGPA &amp; SGPA Studio</h1>
-          <p class="text-xs text-slate-500 dark:text-slate-400">Amity University 10-Point Grading Scale &amp; Amizone Result Scanner</p>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-[17px] font-bold tracking-tight text-slate-900 dark:text-white truncate">Amity CGPA &amp; SGPA Studio</h1>
+          <p class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 truncate">Amity University 10-Point Grading Scale &amp; Amizone Result Scanner</p>
         </div>
       </div>
 
       <div class="flex flex-wrap items-center gap-2 no-print">
-        <button type="button" id="btnAddSemester" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition-colors">
+        <button type="button" id="btnAddSemester" class="lg-btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold">
           + Add Semester
         </button>
-        <button type="button" id="btnPrint" title="Print or Save as PDF" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <button type="button" id="btnPrint" title="Print or Save as PDF" class="lg-btn inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200">
+          <svg class="w-3.5 h-3.5 opacity-80" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6v-8z" />
           </svg>
           Print
         </button>
-        <button type="button" id="btnExportData" title="Export raw JSON backup" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <button type="button" id="btnExportData" title="Export raw JSON backup" class="lg-btn inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200">
+          <svg class="w-3.5 h-3.5 opacity-80" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
           </svg>
           Export
         </button>
-        <button type="button" id="btnImportData" title="Import raw JSON backup" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <button type="button" id="btnImportData" title="Import raw JSON backup" class="lg-btn inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200">
+          <svg class="w-3.5 h-3.5 opacity-80" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M17 8l-5-5-5 5M12 3v12" />
           </svg>
           Import
         </button>
         <input type="file" id="importJsonInput" accept=".json,application/json" class="hidden" />
-        <button type="button" id="btnLoadSample" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors">
+        <button type="button" id="btnLoadSample" class="lg-btn px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200">
           Load Sample Data
         </button>
-        <button type="button" id="btnClearAll" class="px-3 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-800/80 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 border border-slate-200 dark:border-slate-700 transition-colors">
+        <button type="button" id="btnClearAll" class="lg-btn px-3 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400">
           Clear All
         </button>
-        <button type="button" id="btnThemeToggle" aria-label="Toggle Light or Dark Theme" class="p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">
-          <svg class="w-4 h-4 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <button type="button" id="btnThemeToggle" aria-label="Toggle Light or Dark Theme" class="lg-btn p-2 rounded-xl text-slate-700 dark:text-slate-200">
+          <svg class="w-4 h-4 hidden dark:block text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <circle cx="12" cy="12" r="5" />
             <path stroke-linecap="round" d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
           </svg>
@@ -389,7 +657,7 @@
   </header>
 
   <!-- Main Workspace -->
-  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 flex-1">
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 flex-1">
 
     <!-- Print-Only Academic Report Banner -->
     <div class="print-only border-b-2 border-slate-900 pb-3 mb-2">
@@ -405,10 +673,10 @@
       </div>
     </div>
 
-    <!-- 4 Summary KPI Cards -->
+    <!-- 4 Liquid Glass Summary KPI Cards -->
     <section aria-label="Summary KPIs" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 print-avoid-break">
-      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 card-shadow">
-        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Overall CGPA</span>
+      <div class="lg-card lg-kpi rounded-2xl p-5">
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Overall CGPA</span>
         <div class="mt-2 flex items-baseline gap-2">
           <span id="kpiCgpaValue" class="text-3xl sm:text-4xl font-extrabold tracking-tight text-indigo-600 dark:text-indigo-400 tabular-nums">0.00</span>
           <span class="text-xs font-medium text-slate-400">/ 10.00</span>
@@ -416,8 +684,8 @@
         <p id="kpiCgpaExact" class="mt-1.5 text-xs text-slate-500 dark:text-slate-400 tabular-nums">Exact: 0.0000</p>
       </div>
 
-      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 card-shadow">
-        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Counted Credits</span>
+      <div class="lg-card lg-kpi rounded-2xl p-5">
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Counted Credits</span>
         <div class="mt-2 flex items-baseline gap-2">
           <span id="kpiAcuValue" class="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white tabular-nums">0</span>
           <span class="text-xs font-medium text-slate-400">ACU</span>
@@ -425,8 +693,8 @@
         <p id="kpiCpSub" class="mt-1.5 text-xs text-slate-500 dark:text-slate-400 tabular-nums">0 Total Credit Points (CP)</p>
       </div>
 
-      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 card-shadow">
-        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Semesters Completed</span>
+      <div class="lg-card lg-kpi rounded-2xl p-5">
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Semesters Completed</span>
         <div class="mt-2 flex items-baseline gap-2">
           <span id="kpiSemCountValue" class="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white tabular-nums">1</span>
           <span class="text-xs font-medium text-slate-400">semesters</span>
@@ -434,8 +702,8 @@
         <p class="mt-1.5 text-xs text-slate-500 dark:text-slate-400">Auto-saved in browser</p>
       </div>
 
-      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 card-shadow">
-        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Back Papers</span>
+      <div class="lg-card lg-kpi rounded-2xl p-5">
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Back Papers</span>
         <div class="mt-2 flex items-baseline gap-2">
           <span id="kpiBackValue" class="text-3xl sm:text-4xl font-extrabold tracking-tight text-emerald-600 dark:text-emerald-400 tabular-nums">0</span>
           <span class="text-xs font-medium text-slate-400">F grades</span>
@@ -444,12 +712,12 @@
       </div>
     </section>
 
-    <!-- Collapsible Amity University (Amizone) 10-Point Grading Scale & Formula Card (Collapsed by default) -->
-    <section aria-label="Grading Scale and Formula" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 card-shadow overflow-hidden no-print">
-      <button type="button" id="btnToggleGradingScale" aria-expanded="false" aria-controls="gradingScaleBody" class="w-full px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 text-left hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors">
+    <!-- Collapsible Liquid Glass Grading Scale & Formula Panel (Collapsed by default) -->
+    <section aria-label="Grading Scale and Formula" class="lg-card rounded-2xl overflow-hidden no-print">
+      <button type="button" id="btnToggleGradingScale" aria-expanded="false" aria-controls="gradingScaleBody" class="w-full px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 text-left hover:bg-white/30 dark:hover:bg-white/5 transition-colors">
         <div class="flex items-center gap-2.5 min-w-0">
-          <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 font-mono text-xs font-bold shrink-0">fx</span>
-          <span class="text-sm font-bold text-slate-900 dark:text-white truncate">Amity University (Amizone) 10-Point Grading Scale &amp; Formula</span>
+          <span class="inline-flex items-center justify-center w-7 h-7 rounded-xl bg-indigo-500/12 dark:bg-indigo-400/15 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20 font-mono text-xs font-bold shrink-0">fx</span>
+          <span class="text-sm font-bold tracking-tight text-slate-900 dark:text-white truncate">Amity University (Amizone) 10-Point Grading Scale &amp; Formula</span>
         </div>
         <div class="flex items-center gap-3 shrink-0">
           <span class="hidden md:inline font-mono text-xs text-slate-500 dark:text-slate-400">A+=10 &middot; A=9 &middot; A-=8 &middot; B+=7 &middot; B=6 &middot; B-=5 &middot; C+=4 &middot; C=3 &middot; F=0</span>
@@ -459,45 +727,45 @@
         </div>
       </button>
 
-      <div id="gradingScaleBody" class="hidden border-t border-slate-200 dark:border-slate-800 px-5 py-4">
+      <div id="gradingScaleBody" class="hidden border-t border-slate-200/60 dark:border-white/10 px-5 py-4">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
-          <!-- Left: 9 Color-Coded GP Mapping Boxes -->
+          <!-- Left: 9 Color-Tinted Glass GP Mapping Tiles -->
           <div class="lg:col-span-7 space-y-2.5">
             <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Amity Grade Point (GP) Mapping</div>
             <div class="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-2">
-              <div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/70 py-2 px-1.5 text-center">
+              <div class="lg-card-subtle rounded-xl py-2 px-1.5 text-center">
                 <div class="text-xs font-bold text-indigo-600 dark:text-indigo-400">A+</div>
                 <div class="text-xs font-mono font-semibold text-slate-800 dark:text-slate-200 mt-0.5">10</div>
               </div>
-              <div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/70 py-2 px-1.5 text-center">
+              <div class="lg-card-subtle rounded-xl py-2 px-1.5 text-center">
                 <div class="text-xs font-bold text-emerald-600 dark:text-emerald-400">A</div>
                 <div class="text-xs font-mono font-semibold text-slate-800 dark:text-slate-200 mt-0.5">9</div>
               </div>
-              <div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/70 py-2 px-1.5 text-center">
+              <div class="lg-card-subtle rounded-xl py-2 px-1.5 text-center">
                 <div class="text-xs font-bold text-emerald-600 dark:text-emerald-400">A-</div>
                 <div class="text-xs font-mono font-semibold text-slate-800 dark:text-slate-200 mt-0.5">8</div>
               </div>
-              <div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/70 py-2 px-1.5 text-center">
+              <div class="lg-card-subtle rounded-xl py-2 px-1.5 text-center">
                 <div class="text-xs font-bold text-slate-800 dark:text-slate-100">B+</div>
                 <div class="text-xs font-mono font-semibold text-slate-700 dark:text-slate-300 mt-0.5">7</div>
               </div>
-              <div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/70 py-2 px-1.5 text-center">
+              <div class="lg-card-subtle rounded-xl py-2 px-1.5 text-center">
                 <div class="text-xs font-bold text-slate-800 dark:text-slate-100">B</div>
                 <div class="text-xs font-mono font-semibold text-slate-700 dark:text-slate-300 mt-0.5">6</div>
               </div>
-              <div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/70 py-2 px-1.5 text-center">
+              <div class="lg-card-subtle rounded-xl py-2 px-1.5 text-center">
                 <div class="text-xs font-bold text-slate-700 dark:text-slate-200">B-</div>
                 <div class="text-xs font-mono font-semibold text-slate-700 dark:text-slate-300 mt-0.5">5</div>
               </div>
-              <div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/70 py-2 px-1.5 text-center">
+              <div class="lg-card-subtle rounded-xl py-2 px-1.5 text-center">
                 <div class="text-xs font-bold text-amber-600 dark:text-amber-400">C+</div>
                 <div class="text-xs font-mono font-semibold text-slate-700 dark:text-slate-300 mt-0.5">4</div>
               </div>
-              <div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/70 py-2 px-1.5 text-center">
+              <div class="lg-card-subtle rounded-xl py-2 px-1.5 text-center">
                 <div class="text-xs font-bold text-amber-600 dark:text-amber-400">C</div>
                 <div class="text-xs font-mono font-semibold text-slate-700 dark:text-slate-300 mt-0.5">3</div>
               </div>
-              <div class="rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50/80 dark:bg-rose-950/40 py-2 px-1.5 text-center">
+              <div class="rounded-xl border border-rose-300/60 dark:border-rose-500/30 bg-rose-500/10 py-2 px-1.5 text-center">
                 <div class="text-xs font-bold text-rose-600 dark:text-rose-400">F</div>
                 <div class="text-xs font-mono font-semibold text-rose-600 dark:text-rose-400 mt-0.5">0</div>
               </div>
@@ -505,7 +773,7 @@
           </div>
 
           <!-- Right: Formula Explanation Box -->
-          <div class="lg:col-span-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-3.5 text-xs text-slate-600 dark:text-slate-300 space-y-1.5 leading-relaxed">
+          <div class="lg:col-span-5 lg-card-subtle rounded-2xl p-3.5 text-xs text-slate-600 dark:text-slate-300 space-y-1.5 leading-relaxed">
             <p>
               <strong class="text-slate-900 dark:text-white">SGPA:</strong>
               <span class="font-mono text-slate-800 dark:text-slate-200">&Sigma;(ACU &times; GP) &divide; &Sigma;(ACU)</span>
@@ -529,73 +797,73 @@
 
       <!-- Left: Semesters & Courses -->
       <section class="lg:col-span-7 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center justify-between gap-2 px-0.5">
           <div>
-            <h2 class="text-base font-bold text-slate-900 dark:text-white">Semesters &amp; Courses</h2>
+            <h2 class="text-base font-bold tracking-tight text-slate-900 dark:text-white">Semesters &amp; Courses</h2>
             <p class="text-xs text-slate-500 dark:text-slate-400">A+=10 &middot; A=9 &middot; A-=8 &middot; B+=7 &middot; B=6 &middot; B-=5 &middot; C+=4 &middot; C=3 &middot; F=0</p>
           </div>
           <div class="flex items-center gap-2 no-print">
-            <button type="button" id="btnExpandAll" class="px-2.5 py-1.5 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800 border border-transparent hover:border-slate-200 dark:hover:border-slate-700 transition-colors">
+            <button type="button" id="btnExpandAll" class="lg-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300">
               Expand All
             </button>
-            <button type="button" id="btnCollapseAll" class="px-2.5 py-1.5 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800 border border-transparent hover:border-slate-200 dark:hover:border-slate-700 transition-colors">
+            <button type="button" id="btnCollapseAll" class="lg-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300">
               Collapse All
             </button>
           </div>
         </div>
 
-        <div id="semestersContainer" class="space-y-3.5"></div>
+        <div id="semestersContainer" class="space-y-4"></div>
       </section>
 
       <!-- Right: Trajectory Chart & Target CGPA Planner -->
-      <aside class="lg:col-span-5 space-y-5 lg:sticky lg:top-20">
+      <aside class="lg:col-span-5 space-y-5 lg:sticky lg:top-24">
 
-        <!-- Trajectory Chart -->
-        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 card-shadow print-avoid-break">
+        <!-- Liquid Glass Trajectory Chart -->
+        <div class="lg-card rounded-2xl p-5 print-avoid-break">
           <div class="flex items-center justify-between gap-2 mb-3">
             <div>
-              <h3 class="text-sm font-bold text-slate-900 dark:text-white">SGPA &amp; CGPA Trajectory</h3>
+              <h3 class="text-sm font-bold tracking-tight text-slate-900 dark:text-white">SGPA &amp; CGPA Trajectory</h3>
               <p class="text-xs text-slate-500 dark:text-slate-400">Semester SGPA bars &amp; cumulative CGPA trend</p>
             </div>
             <div class="flex items-center gap-3 text-[11px] font-medium">
               <span class="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
-                <span class="w-2.5 h-2.5 rounded-sm bg-indigo-500/25 border border-indigo-600"></span> SGPA
+                <span class="w-2.5 h-2.5 rounded-sm bg-indigo-500/30 border border-indigo-500"></span> SGPA
               </span>
               <span class="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
-                <span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span> CGPA
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> CGPA
               </span>
             </div>
           </div>
 
           <svg id="trajectorySvg" class="w-full h-56 overflow-visible" viewBox="0 0 420 215" role="img" aria-label="SGPA and CGPA Trajectory Chart"></svg>
-          <div id="chartInfoReadout" class="mt-2 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/80 text-xs text-slate-600 dark:text-slate-300 flex items-center justify-between tabular-nums">
+          <div id="chartInfoReadout" class="lg-card-subtle mt-2.5 px-3.5 py-2.5 rounded-xl text-xs text-slate-600 dark:text-slate-300 flex items-center justify-between tabular-nums">
             <span>Add courses to view trajectory</span>
             <span class="font-mono font-semibold">&mdash;</span>
           </div>
         </div>
 
-        <!-- Target CGPA Planner -->
-        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 card-shadow space-y-3.5 print-avoid-break">
+        <!-- Liquid Glass Target CGPA Planner -->
+        <div class="lg-card rounded-2xl p-5 space-y-4 print-avoid-break">
           <div>
-            <h3 class="text-sm font-bold text-slate-900 dark:text-white">Target CGPA Planner</h3>
+            <h3 class="text-sm font-bold tracking-tight text-slate-900 dark:text-white">Target CGPA Planner</h3>
             <p class="text-xs text-slate-500 dark:text-slate-400">Calculate the exact SGPA required next semester</p>
           </div>
 
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label for="inputTargetCgpa" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Target CGPA</label>
-              <input id="inputTargetCgpa" type="number" step="0.05" min="1" max="10" value="8.00" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-sm font-bold text-slate-900 dark:text-white tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-600" />
+              <label for="inputTargetCgpa" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Target CGPA</label>
+              <input id="inputTargetCgpa" type="number" step="0.05" min="1" max="10" value="8.00" class="lg-input w-full px-3 py-2 rounded-xl text-sm font-bold text-slate-900 dark:text-white tabular-nums" />
             </div>
             <div>
-              <label for="inputNextCredits" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Next Sem Credits</label>
-              <input id="inputNextCredits" type="number" step="1" min="1" max="40" value="23" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-sm font-bold text-slate-900 dark:text-white tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-600" />
+              <label for="inputNextCredits" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Next Sem Credits</label>
+              <input id="inputNextCredits" type="number" step="1" min="1" max="40" value="23" class="lg-input w-full px-3 py-2 rounded-xl text-sm font-bold text-slate-900 dark:text-white tabular-nums" />
             </div>
           </div>
 
-          <div class="rounded-xl p-4 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/80 space-y-2">
+          <div class="lg-card-subtle rounded-2xl p-4 space-y-2.5">
             <div class="flex items-center justify-between">
               <span class="text-xs font-medium text-slate-600 dark:text-slate-300">Required Next SGPA</span>
-              <span id="plannerStatusBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400">
+              <span id="plannerStatusBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
                 Achievable
               </span>
             </div>
@@ -603,8 +871,8 @@
               <span id="plannerRequiredSgpa" class="text-2xl font-extrabold text-slate-900 dark:text-white tabular-nums">8.00</span>
               <span id="plannerRequiredCp" class="text-xs text-slate-500 dark:text-slate-400 tabular-nums">Needs 184.0 CP</span>
             </div>
-            <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
-              <div id="plannerProgressBar" class="h-full rounded-full bg-emerald-600 transition-all duration-300" style="width: 80%;"></div>
+            <div class="w-full h-2 rounded-full bg-slate-200/80 dark:bg-white/10 overflow-hidden">
+              <div id="plannerProgressBar" class="h-full rounded-full bg-emerald-500 transition-all duration-300" style="width: 80%;"></div>
             </div>
             <p id="plannerMessage" class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed"></p>
           </div>
@@ -927,13 +1195,13 @@
         container.innerHTML = m.semesterResults.map(function (res) {
           const sem = res.sem;
           const sgpaClass = res.roundedSgpa >= 8
-            ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/60'
+            ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/25'
             : res.roundedSgpa >= 6.5
-              ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-400 border-indigo-200 dark:border-indigo-800/60'
-              : 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-800/60';
+              ? 'bg-indigo-500/12 text-indigo-700 dark:text-indigo-300 border-indigo-500/25'
+              : 'bg-amber-500/14 text-amber-800 dark:text-amber-300 border-amber-500/25';
 
           const backBadgeHtml =
-            '<span data-role="sem-back-badge" class="' + (res.backPapers > 0 ? 'inline-flex' : 'hidden') + ' items-center rounded-full text-xs font-semibold px-2.5 py-0.5 leading-none whitespace-nowrap bg-[#FFF1F2] text-[#E11D48] border border-[#FECDD3] dark:bg-rose-500/15 dark:text-[#FDA4AF] dark:border-rose-500/35">' +
+            '<span data-role="sem-back-badge" class="' + (res.backPapers > 0 ? 'inline-flex' : 'hidden') + ' items-center rounded-full text-xs font-semibold px-2.5 py-0.5 leading-none whitespace-nowrap bg-rose-500/12 text-rose-600 border border-rose-500/25 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/30">' +
               res.backPapers + ' Back Paper' + (res.backPapers === 1 ? '' : 's') +
             '</span>';
 
@@ -942,7 +1210,7 @@
             : 'Direct Mode';
 
           const deleteSemBtn = m.semesterResults.length > 1
-            ? '<button type="button" data-action="delete-sem" data-sem-id="' + escapeHtml(sem.id) + '" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors">Delete</button>'
+            ? '<button type="button" data-action="delete-sem" data-sem-id="' + escapeHtml(sem.id) + '" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 transition-colors">Delete</button>'
             : '';
 
           let bodyHtml = '';
@@ -956,22 +1224,22 @@
               }).join('');
 
               return (
-                '<tr class="border-b border-slate-200/70 dark:border-slate-800/80 last:border-none ' + (isFail ? 'bg-rose-50/60 dark:bg-rose-950/20' : '') + (c.mandatory ? ' opacity-70' : '') + '">' +
+                '<tr class="border-b border-slate-200/50 dark:border-white/10 last:border-none ' + (isFail ? 'bg-rose-500/8' : '') + (c.mandatory ? ' opacity-70' : '') + '">' +
                   '<td class="py-2 pr-2">' +
-                    '<input type="text" data-input="course-title" data-sem-id="' + escapeHtml(sem.id) + '" data-course-id="' + escapeHtml(c.id) + '" value="' + escapeHtml(c.title) + '" placeholder="Course ' + (idx + 1) + ' (e.g. CSE202 Operating Systems)" class="w-full min-w-[140px] px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-600" />' +
+                    '<input type="text" data-input="course-title" data-sem-id="' + escapeHtml(sem.id) + '" data-course-id="' + escapeHtml(c.id) + '" value="' + escapeHtml(c.title) + '" placeholder="Course ' + (idx + 1) + ' (e.g. CSE202 Operating Systems)" class="lg-input w-full min-w-[140px] px-2.5 py-1.5 rounded-xl text-xs font-medium text-slate-800 dark:text-slate-100" />' +
                   '</td>' +
                   '<td class="py-2 px-1.5 w-20">' +
-                    '<input type="number" min="1" max="10" step="1" data-input="course-acu" data-sem-id="' + escapeHtml(sem.id) + '" data-course-id="' + escapeHtml(c.id) + '" value="' + (Number(c.acu) || 0) + '" class="w-full px-2 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-center tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-600" />' +
+                    '<input type="number" min="1" max="10" step="1" data-input="course-acu" data-sem-id="' + escapeHtml(sem.id) + '" data-course-id="' + escapeHtml(c.id) + '" value="' + (Number(c.acu) || 0) + '" class="lg-input w-full px-2 py-1.5 rounded-xl text-xs font-semibold text-center tabular-nums" />' +
                   '</td>' +
                   '<td class="py-2 px-1.5 w-24">' +
-                    '<select data-input="course-grade" data-sem-id="' + escapeHtml(sem.id) + '" data-course-id="' + escapeHtml(c.id) + '" class="w-full px-2 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-600">' + opts + '</select>' +
+                    '<select data-input="course-grade" data-sem-id="' + escapeHtml(sem.id) + '" data-course-id="' + escapeHtml(c.id) + '" class="lg-input w-full px-2 py-1.5 rounded-xl text-xs font-bold tabular-nums">' + opts + '</select>' +
                   '</td>' +
                   '<td data-course-cp="' + escapeHtml(c.id) + '" class="py-2 px-2 text-center text-xs font-mono font-bold tabular-nums">' + cpText + '</td>' +
                   '<td class="py-2 px-1.5 text-center no-print">' +
                     '<input type="checkbox" data-input="course-mandatory" data-sem-id="' + escapeHtml(sem.id) + '" data-course-id="' + escapeHtml(c.id) + '"' + (c.mandatory ? ' checked' : '') + ' title="Mandatory Non-Credit (*)" class="w-4 h-4 rounded border-slate-300 text-amber-600 cursor-pointer" />' +
                   '</td>' +
                   '<td class="py-2 pl-1 text-right no-print">' +
-                    '<button type="button" data-action="delete-course" data-sem-id="' + escapeHtml(sem.id) + '" data-course-id="' + escapeHtml(c.id) + '" aria-label="Delete Course" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors">&times;</button>' +
+                    '<button type="button" data-action="delete-course" data-sem-id="' + escapeHtml(sem.id) + '" data-course-id="' + escapeHtml(c.id) + '" aria-label="Delete Course" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-500/10 transition-colors">&times;</button>' +
                   '</td>' +
                 '</tr>'
               );
@@ -980,7 +1248,7 @@
             bodyHtml =
               '<div class="overflow-x-auto">' +
                 '<table class="w-full text-left border-collapse">' +
-                  '<thead><tr class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">' +
+                  '<thead><tr class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 border-b border-slate-200/60 dark:border-white/10">' +
                     '<th class="pb-2 pr-2">Course Code / Title</th>' +
                     '<th class="pb-2 px-1.5 text-center">ACU</th>' +
                     '<th class="pb-2 px-1.5 text-center">Grade</th>' +
@@ -992,33 +1260,33 @@
                 '</table>' +
               '</div>' +
               '<div class="flex flex-wrap items-center justify-between gap-2 pt-1 no-print">' +
-                '<button type="button" data-action="add-course" data-sem-id="' + escapeHtml(sem.id) + '" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 border border-slate-200 dark:border-slate-700 transition-colors">+ Add Course</button>' +
-                '<span class="text-[11px] text-slate-400 tabular-nums">Exact SGPA: <strong data-role="sem-exact" class="font-mono text-slate-600 dark:text-slate-300">' + res.exactSgpa.toFixed(4) + ' (' + Number(res.semCp.toFixed(2)) + ' CP &divide; ' + res.semAcu + ' ACU)</strong></span>' +
+                '<button type="button" data-action="add-course" data-sem-id="' + escapeHtml(sem.id) + '" class="lg-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-indigo-600 dark:text-indigo-400">+ Add Course</button>' +
+                '<span class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">Exact SGPA: <strong data-role="sem-exact" class="font-mono text-slate-700 dark:text-slate-200">' + res.exactSgpa.toFixed(4) + ' (' + Number(res.semCp.toFixed(2)) + ' CP &divide; ' + res.semAcu + ' ACU)</strong></span>' +
               '</div>';
           } else {
             bodyHtml =
               '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' +
                 '<div>' +
                   '<label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Semester SGPA (0&ndash;10)</label>' +
-                  '<input type="number" min="0" max="10" step="0.01" data-input="direct-sgpa" data-sem-id="' + escapeHtml(sem.id) + '" value="' + sem.directSgpa + '" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-600" />' +
+                  '<input type="number" min="0" max="10" step="0.01" data-input="direct-sgpa" data-sem-id="' + escapeHtml(sem.id) + '" value="' + sem.directSgpa + '" class="lg-input w-full px-3 py-2 rounded-xl text-sm font-bold tabular-nums" />' +
                 '</div>' +
                 '<div>' +
                   '<label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Total Credits (ACU)</label>' +
-                  '<input type="number" min="0" max="50" step="1" data-input="direct-acu" data-sem-id="' + escapeHtml(sem.id) + '" value="' + sem.directAcu + '" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-600" />' +
+                  '<input type="number" min="0" max="50" step="1" data-input="direct-acu" data-sem-id="' + escapeHtml(sem.id) + '" value="' + sem.directAcu + '" class="lg-input w-full px-3 py-2 rounded-xl text-sm font-bold tabular-nums" />' +
                 '</div>' +
               '</div>';
           }
 
           return (
-            '<article data-sem-card="' + escapeHtml(sem.id) + '" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 card-shadow overflow-hidden print-avoid-break">' +
+            '<article data-sem-card="' + escapeHtml(sem.id) + '" class="lg-card rounded-2xl overflow-hidden print-avoid-break">' +
               '<div class="px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">' +
                 '<div class="flex items-center gap-2.5 min-w-0 flex-1">' +
-                  '<button type="button" data-action="toggle-sem" data-sem-id="' + escapeHtml(sem.id) + '" aria-label="Toggle semester" class="no-print w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0 transition-colors">' +
-                    '<svg class="w-4 h-4 transform transition-transform ' + (sem.expanded ? 'rotate-180' : '') + '" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>' +
+                  '<button type="button" data-action="toggle-sem" data-sem-id="' + escapeHtml(sem.id) + '" aria-label="Toggle semester" class="no-print lg-btn w-7 h-7 rounded-xl text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0">' +
+                    '<svg class="w-4 h-4 transform transition-transform duration-200 ' + (sem.expanded ? 'rotate-180' : '') + '" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>' +
                   '</button>' +
                   '<div class="min-w-0">' +
                     '<div class="flex flex-wrap items-center gap-2">' +
-                      '<input type="text" data-input="sem-name" data-sem-id="' + escapeHtml(sem.id) + '" value="' + escapeHtml(sem.name) + '" class="text-sm font-bold text-slate-900 dark:text-white bg-transparent hover:bg-slate-100 dark:hover:bg-slate-800 px-1.5 py-0.5 -ml-1.5 rounded-lg border border-transparent focus:border-indigo-500 focus:outline-none w-32 sm:w-36" />' +
+                      '<input type="text" data-input="sem-name" data-sem-id="' + escapeHtml(sem.id) + '" value="' + escapeHtml(sem.name) + '" class="text-sm font-bold text-slate-900 dark:text-white bg-transparent hover:bg-white/45 dark:hover:bg-white/10 px-1.5 py-0.5 -ml-1.5 rounded-lg border border-transparent focus:border-indigo-500/60 focus:outline-none w-32 sm:w-36 transition-colors" />' +
                       backBadgeHtml +
                     '</div>' +
                     '<div data-role="sem-sub" class="text-xs text-slate-500 dark:text-slate-400 tabular-nums mt-0.5">' + res.semAcu + ' ACU &middot; ' + Number(res.semCp.toFixed(2)) + ' CP &middot; ' + countLabel + '</div>' +
@@ -1029,20 +1297,20 @@
                     '<div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">CUM. CGPA</div>' +
                     '<div data-role="sem-cgpa" class="text-sm font-bold text-slate-800 dark:text-slate-100 leading-tight">' + res.roundedCgpa.toFixed(2) + '</div>' +
                   '</div>' +
-                  '<div class="px-3 py-1.5 rounded-xl border ' + sgpaClass + ' text-center tabular-nums min-w-[64px]">' +
+                  '<div class="px-3 py-1.5 rounded-xl border backdrop-blur-sm ' + sgpaClass + ' text-center tabular-nums min-w-[64px]">' +
                     '<div class="text-[10px] font-semibold uppercase tracking-wider opacity-80">SGPA</div>' +
                     '<div data-role="sem-sgpa" class="text-sm font-extrabold leading-tight">' + res.roundedSgpa.toFixed(2) + '</div>' +
                   '</div>' +
                 '</div>' +
               '</div>' +
 
-              '<div class="' + (sem.expanded ? 'block' : 'hidden') + ' print-expand border-t border-slate-200 dark:border-slate-800 px-4 sm:px-5 py-4 bg-slate-50/40 dark:bg-slate-950/30 space-y-4">' +
-                '<div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-200/70 dark:border-slate-800 no-print">' +
-                  '<button type="button" data-action="toggle-mode" data-sem-id="' + escapeHtml(sem.id) + '" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors">' +
+              '<div class="' + (sem.expanded ? 'block' : 'hidden') + ' print-expand border-t border-slate-200/60 dark:border-white/10 px-4 sm:px-5 py-4 bg-white/30 dark:bg-slate-950/25 space-y-4">' +
+                '<div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-200/60 dark:border-white/10 no-print">' +
+                  '<button type="button" data-action="toggle-mode" data-sem-id="' + escapeHtml(sem.id) + '" class="lg-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200">' +
                     (sem.mode === 'courses' ? 'Switch to Direct Mode' : 'Switch to Course Mode') +
                   '</button>' +
                   '<div class="flex items-center gap-2">' +
-                    '<button type="button" data-action="scan-sem" data-sem-id="' + escapeHtml(sem.id) + '" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/60 transition-colors">Scan Screenshot</button>' +
+                    '<button type="button" data-action="scan-sem" data-sem-id="' + escapeHtml(sem.id) + '" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-500/12 hover:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border border-indigo-500/25 transition-colors">Scan Screenshot</button>' +
                     deleteSemBtn +
                   '</div>' +
                 '</div>' +
@@ -1076,33 +1344,49 @@
         const stepX = plotW / results.length;
         function getX(i) { return padL + stepX * i + stepX / 2; }
 
-        let markup = '';
+        let markup =
+          '<defs>' +
+            '<linearGradient id="lgBarGrad" x1="0" y1="0" x2="0" y2="1">' +
+              '<stop offset="0%" stop-color="#6366F1" stop-opacity="0.42" />' +
+              '<stop offset="100%" stop-color="#4F46E5" stop-opacity="0.10" />' +
+            '</linearGradient>' +
+            '<linearGradient id="lgAreaGrad" x1="0" y1="0" x2="0" y2="1">' +
+              '<stop offset="0%" stop-color="#10B981" stop-opacity="0.22" />' +
+              '<stop offset="100%" stop-color="#10B981" stop-opacity="0.0" />' +
+            '</linearGradient>' +
+          '</defs>';
+
         const ticks = yMin === 0 ? [0, 2.5, 5, 7.5, 10] : [4, 5.5, 7, 8.5, 10];
         ticks.forEach(function (t) {
           const y = getY(t);
-          markup += '<line x1="' + padL + '" y1="' + y + '" x2="' + (width - padR) + '" y2="' + y + '" stroke="currentColor" class="text-slate-200 dark:text-slate-800" stroke-width="1" stroke-dasharray="' + (t === yMin ? 'none' : '3,3') + '" />';
+          markup += '<line x1="' + padL + '" y1="' + y + '" x2="' + (width - padR) + '" y2="' + y + '" stroke="currentColor" class="text-slate-300/70 dark:text-white/10" stroke-width="1" stroke-dasharray="' + (t === yMin ? 'none' : '3,4') + '" />';
           markup += '<text x="' + (padL - 6) + '" y="' + (y + 3.5) + '" text-anchor="end" fill="#94A3B8" font-size="10" font-family="JetBrains Mono, monospace">' + t.toFixed(1) + '</text>';
         });
 
-        const barW = Math.min(34, stepX * 0.48);
+        const barW = Math.min(34, stepX * 0.46);
         results.forEach(function (r, i) {
           const cx = getX(i);
           const barTop = getY(r.roundedSgpa);
           const barH = Math.max(2, getY(yMin) - barTop);
-          markup += '<rect x="' + (cx - barW / 2) + '" y="' + barTop + '" width="' + barW + '" height="' + barH + '" rx="6" fill="rgba(79,70,229,0.22)" stroke="#4F46E5" stroke-width="1.4" />';
+          markup += '<rect x="' + (cx - barW / 2) + '" y="' + barTop + '" width="' + barW + '" height="' + barH + '" rx="7" fill="url(#lgBarGrad)" stroke="#6366F1" stroke-opacity="0.65" stroke-width="1.25" />';
+          markup += '<line x1="' + (cx - barW / 2 + 4) + '" y1="' + (barTop + 1.5) + '" x2="' + (cx + barW / 2 - 4) + '" y2="' + (barTop + 1.5) + '" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1" stroke-linecap="round" />';
           markup += '<text x="' + cx + '" y="' + (height - 10) + '" text-anchor="middle" fill="#64748B" font-size="10.5" font-weight="600">S' + (i + 1) + '</text>';
         });
 
         if (results.length > 1) {
           const pts = results.map(function (r, i) { return getX(i) + ',' + getY(r.roundedCgpa); }).join(' ');
-          markup += '<polyline fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="' + pts + '" />';
+          const baseY = getY(yMin);
+          const areaPts = getX(0) + ',' + baseY + ' ' + pts + ' ' + getX(results.length - 1) + ',' + baseY;
+          markup += '<polygon points="' + areaPts + '" fill="url(#lgAreaGrad)" />';
+          markup += '<polyline fill="none" stroke="#10B981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="' + pts + '" />';
         }
 
         results.forEach(function (r, i) {
           const cx = getX(i);
           const cy = getY(r.roundedCgpa);
-          markup += '<circle cx="' + cx + '" cy="' + cy + '" r="4.5" fill="#059669" stroke="#FFFFFF" stroke-width="1.5" />';
-          markup += '<text x="' + cx + '" y="' + (cy - 9) + '" text-anchor="middle" fill="#059669" font-size="10" font-weight="700" font-family="JetBrains Mono, monospace">' + r.roundedCgpa.toFixed(2) + '</text>';
+          markup += '<circle cx="' + cx + '" cy="' + cy + '" r="7" fill="#10B981" fill-opacity="0.16" />';
+          markup += '<circle cx="' + cx + '" cy="' + cy + '" r="4.2" fill="#10B981" stroke="#FFFFFF" stroke-width="1.8" />';
+          markup += '<text x="' + cx + '" y="' + (cy - 10) + '" text-anchor="middle" fill="#10B981" font-size="10" font-weight="700" font-family="JetBrains Mono, monospace">' + r.roundedCgpa.toFixed(2) + '</text>';
           markup += '<rect data-chart-index="' + i + '" x="' + (padL + stepX * i) + '" y="' + padT + '" width="' + stepX + '" height="' + plotH + '" fill="transparent" class="cursor-pointer" />';
         });
 
@@ -1175,8 +1459,8 @@
         const scanPanel = document.getElementById('scanAddPanel');
         const tabManual = document.getElementById('tabAddManual');
         const tabScan = document.getElementById('tabAddScan');
-        const activeCls = 'px-3 py-2 rounded-lg text-xs font-semibold transition-all bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm';
-        const idleCls = 'px-3 py-2 rounded-lg text-xs font-semibold transition-all text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white';
+        const activeCls = 'px-3 py-2 rounded-xl text-xs font-semibold transition-all bg-white/90 dark:bg-white/15 text-indigo-600 dark:text-indigo-300 shadow-sm';
+        const idleCls = 'px-3 py-2 rounded-xl text-xs font-semibold transition-all text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white';
 
         if (tab === 'scan') {
           manualPanel.classList.add('hidden');
@@ -1517,10 +1801,10 @@
           const opts = GRADE_OPTIONS.map(function (g) {
             return '<option value="' + g + '"' + (c.grade === g ? ' selected' : '') + '>' + g + ' (' + GRADE_POINTS[g] + ')</option>';
           }).join('');
-          return '<tr class="bg-white dark:bg-slate-900">' +
-            '<td class="py-1.5 px-2"><input type="text" data-ocr-field="title" data-ocr-id="' + escapeHtml(c.id) + '" value="' + escapeHtml(c.title) + '" class="w-full px-2 py-1 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-600" /></td>' +
-            '<td class="py-1.5 px-1.5"><input type="number" min="1" max="10" data-ocr-field="acu" data-ocr-id="' + escapeHtml(c.id) + '" value="' + c.acu + '" class="w-full px-1.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-center tabular-nums" /></td>' +
-            '<td class="py-1.5 px-1.5"><select data-ocr-field="grade" data-ocr-id="' + escapeHtml(c.id) + '" class="w-full px-1.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold">' + opts + '</select></td>' +
+          return '<tr class="bg-white/40 dark:bg-slate-900/40">' +
+            '<td class="py-1.5 px-2"><input type="text" data-ocr-field="title" data-ocr-id="' + escapeHtml(c.id) + '" value="' + escapeHtml(c.title) + '" class="lg-input w-full px-2 py-1 rounded-lg text-xs font-medium" /></td>' +
+            '<td class="py-1.5 px-1.5"><input type="number" min="1" max="10" data-ocr-field="acu" data-ocr-id="' + escapeHtml(c.id) + '" value="' + c.acu + '" class="lg-input w-full px-1.5 py-1 rounded-lg text-xs font-bold text-center tabular-nums" /></td>' +
+            '<td class="py-1.5 px-1.5"><select data-ocr-field="grade" data-ocr-id="' + escapeHtml(c.id) + '" class="lg-input w-full px-1.5 py-1 rounded-lg text-xs font-bold">' + opts + '</select></td>' +
             '<td class="py-1.5 px-1.5 text-center"><input type="checkbox" data-ocr-field="mandatory" data-ocr-id="' + escapeHtml(c.id) + '"' + (c.mandatory ? ' checked' : '') + ' class="w-4 h-4 rounded border-slate-300 text-amber-600 cursor-pointer" /></td>' +
             '<td class="py-1.5 px-1.5 text-center"><button type="button" data-ocr-delete="' + escapeHtml(c.id) + '" class="text-slate-400 hover:text-rose-600 font-bold text-sm px-1">&times;</button></td>' +
           '</tr>';
