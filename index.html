@@ -1,0 +1,1784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Amity CGPA &amp; SGPA Studio — Amity University Grade Calculator &amp; Amizone Scanner</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Deferred Tesseract.js v5 so calculator works immediately even offline -->
+  <script defer src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    .modal-hidden {
+      display: none !important;
+    }
+    .card-shadow {
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.03);
+    }
+    .dark .card-shadow {
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25), 0 4px 16px rgba(0, 0, 0, 0.2);
+    }
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      .print-expand {
+        display: block !important;
+      }
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans antialiased min-h-screen flex flex-col transition-colors duration-200">
+
+  <!-- Toast Notification Bar -->
+  <div id="toast" role="status" aria-live="polite" class="fixed bottom-5 right-5 z-50 translate-y-16 opacity-0 pointer-events-none transition-all duration-300 no-print">
+    <div class="flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-800 text-white text-xs font-semibold shadow-xl border border-slate-700/80">
+      <span id="toastDot" class="w-2.5 h-2.5 rounded-full shrink-0 bg-emerald-400"></span>
+      <span id="toastMessage">Saved</span>
+    </div>
+  </div>
+
+  <!-- Clear All Confirmation Modal -->
+  <div id="confirmModal" class="modal-hidden fixed inset-0 z-50 overflow-y-auto no-print" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+    <div class="flex items-center justify-center min-h-screen px-4 py-6">
+      <div id="confirmBackdrop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm"></div>
+      <div class="relative z-10 w-full max-w-sm bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-4">
+        <div class="space-y-1">
+          <h3 id="confirmModalTitle" class="text-base font-bold text-slate-900 dark:text-white">Clear All Semesters?</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+            This will remove all entered semesters and courses from this browser and reset to a blank Semester 1.
+          </p>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" id="btnCancelClear" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors">
+            Cancel
+          </button>
+          <button type="button" id="btnConfirmClear" class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition-colors">
+            Clear All
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Unified Add Semester & Amizone Screenshot Scanner Modal -->
+  <div id="ocrModal" class="modal-hidden fixed inset-0 z-40 overflow-y-auto no-print" role="dialog" aria-modal="true" aria-labelledby="ocrModalTitle">
+    <div class="flex items-center justify-center min-h-screen px-4 py-6">
+      <div id="ocrBackdrop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm"></div>
+      <div class="relative z-10 w-full max-w-2xl bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+
+        <!-- Modal Header -->
+        <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+          <div>
+            <h3 id="ocrModalTitle" class="text-base font-bold text-slate-900 dark:text-white">Add Semester</h3>
+            <p id="ocrModalSubtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Enter grades manually or scan your Amizone result screenshot</p>
+          </div>
+          <button type="button" id="btnCloseOcr" aria-label="Close modal" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Modal Body -->
+        <div class="p-5 sm:p-6 space-y-4 max-h-[82vh] overflow-y-auto">
+
+          <!-- Segmented Mode Switcher (Add Manually vs Scan Screenshot) -->
+          <div id="addSemTabs" class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80">
+            <button type="button" id="tabAddManual" class="px-3 py-2 rounded-lg text-xs font-semibold transition-all bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm">
+              Add Manually
+            </button>
+            <button type="button" id="tabAddScan" class="px-3 py-2 rounded-lg text-xs font-semibold transition-all text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white">
+              Scan Amizone Screenshot
+            </button>
+          </div>
+
+          <!-- Panel A: Add Manually -->
+          <div id="manualAddPanel" class="space-y-4">
+            <div>
+              <label for="manualSemName" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Semester Title</label>
+              <input id="manualSemName" type="text" placeholder="e.g. Semester 2" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-600" />
+            </div>
+
+            <div>
+              <span class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Entry Mode</span>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 cursor-pointer hover:border-indigo-400 transition-colors">
+                  <input type="radio" name="manualSemMode" value="courses" checked class="mt-0.5 text-indigo-600 focus:ring-indigo-600" />
+                  <div>
+                    <div class="text-xs font-bold text-slate-900 dark:text-white">Course-by-Course</div>
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Starts with 3 blank editable course rows</div>
+                  </div>
+                </label>
+                <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 cursor-pointer hover:border-indigo-400 transition-colors">
+                  <input type="radio" name="manualSemMode" value="direct" class="mt-0.5 text-indigo-600 focus:ring-indigo-600" />
+                  <div>
+                    <div class="text-xs font-bold text-slate-900 dark:text-white">Direct SGPA &amp; Credits</div>
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Enter total SGPA and ACU directly</div>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+              <button type="button" id="btnCancelManual" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors">
+                Cancel
+              </button>
+              <button type="button" id="btnCreateManualSem" class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition-colors">
+                Create Semester
+              </button>
+            </div>
+          </div>
+
+          <!-- Panel B: Scan Amizone Screenshot -->
+          <div id="scanAddPanel" class="hidden space-y-4">
+
+            <!-- 3-Step Mobile Quick Tip -->
+            <div class="rounded-xl p-3.5 bg-amber-50/90 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-amber-900 dark:text-amber-300">On Mobile? Quick Tip</span>
+                <span class="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">100% Local &amp; Private</span>
+              </div>
+              <ol class="text-xs text-amber-900/90 dark:text-amber-200/90 space-y-1 pl-4 list-decimal leading-relaxed">
+                <li>Open Amizone in Chrome (<strong>&#8942; &rarr; Desktop site</strong>) or Safari (<strong>aA &rarr; Request Desktop Website</strong>).</li>
+                <li>Go to <strong>Examination &rarr; Exam Result</strong> and select your semester.</li>
+                <li>Take <strong>1&ndash;3 screenshots</strong> and upload them together below.</li>
+              </ol>
+            </div>
+
+            <!-- Target Semester Selector -->
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800/60 px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700">
+              <label for="ocrTargetSelect" class="text-xs font-semibold text-slate-700 dark:text-slate-300">Import Destination:</label>
+              <select id="ocrTargetSelect" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-600"></select>
+            </div>
+
+            <!-- Drag & Drop / File Picker / Paste Zone -->
+            <div id="ocrDropZone" tabindex="0" class="border-2 border-dashed border-indigo-300 dark:border-indigo-800/80 bg-indigo-50/40 dark:bg-indigo-950/20 hover:bg-indigo-50/80 dark:hover:bg-indigo-950/30 rounded-2xl p-5 text-center transition-all cursor-pointer">
+              <input type="file" id="ocrFileInput" accept="image/*" multiple class="hidden" />
+
+              <div id="ocrIdleState" class="space-y-1.5 pointer-events-none">
+                <div class="w-10 h-10 mx-auto rounded-xl bg-indigo-100 dark:bg-indigo-900/60 text-indigo-600 dark:text-indigo-300 flex items-center justify-center">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                  </svg>
+                </div>
+                <p class="text-sm font-semibold text-slate-800 dark:text-slate-100">
+                  Click to select screenshots, drag &amp; drop, or press <kbd class="px-1.5 py-0.5 text-xs font-mono bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded">Ctrl+V</kbd>
+                </p>
+                <p class="text-xs text-slate-500 dark:text-slate-400">
+                  Supports multiple Amizone Exam Result screenshots (PNG, JPG, WebP)
+                </p>
+              </div>
+
+              <div id="ocrProgressState" class="hidden space-y-2 text-left">
+                <div class="flex items-center justify-between gap-2">
+                  <span id="ocrStatusText" class="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate">Preparing...</span>
+                  <span id="ocrPercentText" class="text-xs font-mono font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">0%</span>
+                </div>
+                <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                  <div id="ocrProgressBar" class="h-full rounded-full bg-indigo-600 transition-all duration-200" style="width: 5%;"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Queued Screenshots Strip -->
+            <div id="ocrQueueSection" class="hidden space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span id="ocrQueueCountLabel" class="text-xs font-semibold text-slate-700 dark:text-slate-300">0 screenshots queued</span>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" id="btnOcrAddMore" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors">
+                    + Add More
+                  </button>
+                  <button type="button" id="btnOcrClearQueue" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 dark:hover:bg-rose-900/50 text-rose-600 dark:text-rose-400 transition-colors">
+                    Clear Queue
+                  </button>
+                  <button type="button" id="btnRunOcrScan" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition-colors">
+                    Scan Screenshots
+                  </button>
+                </div>
+              </div>
+              <div id="ocrThumbGrid" class="flex flex-wrap gap-2.5"></div>
+            </div>
+
+            <!-- Editable Review Table & Raw OCR Details -->
+            <div id="ocrResultSection" class="hidden space-y-3">
+              <div id="ocrResultBanner" class="rounded-xl p-3.5 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 space-y-2">
+                <div class="text-xs text-emerald-900 dark:text-emerald-200">
+                  <strong id="ocrResultSummary">Detected 0 courses</strong>
+                  <span class="block text-[11px] opacity-85 mt-0.5">Verify or edit any row below, then click Apply to Semester.</span>
+                </div>
+                <details class="text-xs">
+                  <summary class="cursor-pointer font-semibold text-emerald-700 dark:text-emerald-300 select-none">View Raw OCR Text</summary>
+                  <pre id="ocrRawTextBox" class="mt-2 max-h-40 overflow-auto p-2.5 rounded-lg bg-white/90 dark:bg-slate-950/90 border border-emerald-200 dark:border-slate-700 text-[10px] font-mono text-slate-700 dark:text-slate-300 whitespace-pre-wrap"></pre>
+                </details>
+              </div>
+
+              <div id="ocrReviewTableWrap" class="hidden rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden bg-slate-50/50 dark:bg-slate-900/30">
+                <div class="overflow-x-auto max-h-60">
+                  <table class="w-full text-left border-collapse">
+                    <thead class="sticky top-0 bg-slate-100 dark:bg-slate-800 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                      <tr>
+                        <th class="py-2 px-2.5">Course Title / Code</th>
+                        <th class="py-2 px-1.5 text-center w-16">ACU</th>
+                        <th class="py-2 px-1.5 text-center w-24">Grade</th>
+                        <th class="py-2 px-1.5 text-center w-14">Mand.*</th>
+                        <th class="py-2 px-1.5 w-8"></th>
+                      </tr>
+                    </thead>
+                    <tbody id="ocrReviewTbody" class="divide-y divide-slate-200/70 dark:divide-slate-800"></tbody>
+                  </table>
+                </div>
+                <div class="px-3 py-2.5 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <button type="button" id="btnAddOcrRow" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors">
+                      + Add Row
+                    </button>
+                    <span id="ocrDetectedSemBadge" class="text-[11px] font-medium text-slate-500 dark:text-slate-400"></span>
+                  </div>
+                  <button type="button" id="btnApplyOcr" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition-colors">
+                    Add Scanned Semester
+                  </button>
+                </div>
+              </div>
+            </div>
+
+          </div> <!-- End Panel B: scanAddPanel -->
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white">Amity CGPA &amp; SGPA Studio</h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Amity University 10-Point Grading Scale &amp; Amizone Result Scanner</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 no-print">
+        <button type="button" id="btnAddSemester" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition-colors">
+          + Add Semester
+        </button>
+        <button type="button" id="btnLoadSample" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors">
+          Load Sample Data
+        </button>
+        <button type="button" id="btnClearAll" class="px-3 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-800/80 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 border border-slate-200 dark:border-slate-700 transition-colors">
+          Clear All
+        </button>
+        <button type="button" id="btnThemeToggle" aria-label="Toggle Light or Dark Theme" class="p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">
+          <svg class="w-4 h-4 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="5" />
+            <path stroke-linecap="round" d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
+          </svg>
+          <svg class="w-4 h-4 block dark:hidden text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 flex-1">
+
+    <!-- 4 Summary KPI Cards -->
+    <section aria-label="Summary KPIs" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 card-shadow">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Overall CGPA</span>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="kpiCgpaValue" class="text-3xl sm:text-4xl font-extrabold tracking-tight text-indigo-600 dark:text-indigo-400 tabular-nums">0.00</span>
+          <span class="text-xs font-medium text-slate-400">/ 10.00</span>
+        </div>
+        <p id="kpiCgpaExact" class="mt-1.5 text-xs text-slate-500 dark:text-slate-400 tabular-nums">Exact: 0.0000</p>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 card-shadow">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Counted Credits</span>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="kpiAcuValue" class="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white tabular-nums">0</span>
+          <span class="text-xs font-medium text-slate-400">ACU</span>
+        </div>
+        <p id="kpiCpSub" class="mt-1.5 text-xs text-slate-500 dark:text-slate-400 tabular-nums">0 Total Credit Points (CP)</p>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 card-shadow">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Semesters Completed</span>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="kpiSemCountValue" class="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white tabular-nums">1</span>
+          <span class="text-xs font-medium text-slate-400">semesters</span>
+        </div>
+        <p class="mt-1.5 text-xs text-slate-500 dark:text-slate-400">Auto-saved in browser</p>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 card-shadow">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Back Papers</span>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="kpiBackValue" class="text-3xl sm:text-4xl font-extrabold tracking-tight text-emerald-600 dark:text-emerald-400 tabular-nums">0</span>
+          <span class="text-xs font-medium text-slate-400">F grades</span>
+        </div>
+        <p class="mt-1.5 text-xs text-slate-500 dark:text-slate-400">F keeps ACU in denominator</p>
+      </div>
+    </section>
+
+    <!-- Collapsible Amity University (Amizone) 10-Point Grading Scale & Formula Card (Collapsed by default) -->
+    <section aria-label="Grading Scale and Formula" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 card-shadow overflow-hidden">
+      <button type="button" id="btnToggleGradingScale" aria-expanded="false" aria-controls="gradingScaleBody" class="w-full px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 text-left hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 font-mono text-xs font-bold shrink-0">fx</span>
+          <span class="text-sm font-bold text-slate-900 dark:text-white truncate">Amity University (Amizone) 10-Point Grading Scale &amp; Formula</span>
+        </div>
+        <div class="flex items-center gap-3 shrink-0">
+          <span class="hidden md:inline font-mono text-xs text-slate-500 dark:text-slate-400">A+=10 &middot; A=9 &middot; A-=8 &middot; B+=7 &middot; B=6 &middot; B-=5 &middot; C+=4 &middot; C=3 &middot; F=0</span>
+          <svg id="gradingScaleChevron" class="w-4 h-4 text-slate-500 dark:text-slate-400 transform transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+          </svg>
+        </div>
+      </button>
+
+      <div id="gradingScaleBody" class="hidden border-t border-slate-200 dark:border-slate-800 px-5 py-4">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+          <!-- Left: 9 Color-Coded GP Mapping Boxes -->
+          <div class="lg:col-span-7 space-y-2.5">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Amity Grade Point (GP) Mapping</div>
+            <div class="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-2">
+              <div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/70 py-2 px-1.5 text-center">
+                <div class="text-xs font-bold text-indigo-600 dark:text-indigo-400">A+</div>
+                <div class="text-xs font-mono font-semibold text-slate-800 dark:text-slate-200 mt-0.5">10</div>
+              </div>
+              <div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/70 py-2 px-1.5 text-center">
+                <div class="text-xs font-bold text-emerald-600 dark:text-emerald-400">A</div>
+                <div class="text-xs font-mono font-semibold text-slate-800 dark:text-slate-200 mt-0.5">9</div>
+              </div>
+              <div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/70 py-2 px-1.5 text-center">
+                <div class="text-xs font-bold text-emerald-600 dark:text-emerald-400">A-</div>
+                <div class="text-xs font-mono font-semibold text-slate-800 dark:text-slate-200 mt-0.5">8</div>
+              </div>
+              <div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/70 py-2 px-1.5 text-center">
+                <div class="text-xs font-bold text-slate-800 dark:text-slate-100">B+</div>
+                <div class="text-xs font-mono font-semibold text-slate-700 dark:text-slate-300 mt-0.5">7</div>
+              </div>
+              <div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/70 py-2 px-1.5 text-center">
+                <div class="text-xs font-bold text-slate-800 dark:text-slate-100">B</div>
+                <div class="text-xs font-mono font-semibold text-slate-700 dark:text-slate-300 mt-0.5">6</div>
+              </div>
+              <div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/70 py-2 px-1.5 text-center">
+                <div class="text-xs font-bold text-slate-700 dark:text-slate-200">B-</div>
+                <div class="text-xs font-mono font-semibold text-slate-700 dark:text-slate-300 mt-0.5">5</div>
+              </div>
+              <div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/70 py-2 px-1.5 text-center">
+                <div class="text-xs font-bold text-amber-600 dark:text-amber-400">C+</div>
+                <div class="text-xs font-mono font-semibold text-slate-700 dark:text-slate-300 mt-0.5">4</div>
+              </div>
+              <div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/70 py-2 px-1.5 text-center">
+                <div class="text-xs font-bold text-amber-600 dark:text-amber-400">C</div>
+                <div class="text-xs font-mono font-semibold text-slate-700 dark:text-slate-300 mt-0.5">3</div>
+              </div>
+              <div class="rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50/80 dark:bg-rose-950/40 py-2 px-1.5 text-center">
+                <div class="text-xs font-bold text-rose-600 dark:text-rose-400">F</div>
+                <div class="text-xs font-mono font-semibold text-rose-600 dark:text-rose-400 mt-0.5">0</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Formula Explanation Box -->
+          <div class="lg:col-span-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-3.5 text-xs text-slate-600 dark:text-slate-300 space-y-1.5 leading-relaxed">
+            <p>
+              <strong class="text-slate-900 dark:text-white">SGPA:</strong>
+              <span class="font-mono text-slate-800 dark:text-slate-200">&Sigma;(ACU &times; GP) &divide; &Sigma;(ACU)</span>
+              &mdash; Failed courses (<strong class="text-slate-900 dark:text-white">F</strong>, GP=0) keep their ACU in the denominator.
+            </p>
+            <p>
+              <strong class="text-slate-900 dark:text-white">Mandatory (*):</strong>
+              Checking <strong class="text-slate-900 dark:text-white">Mand.*</strong> excludes that course's ACU &amp; CP from SGPA/CGPA.
+            </p>
+            <p>
+              <strong class="text-slate-900 dark:text-white">CGPA:</strong>
+              <span class="font-mono text-slate-800 dark:text-slate-200">&Sigma;(All Semesters' CP) &divide; &Sigma;(All Semesters' ACU)</span>.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Two-Column Layout -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Left: Semesters & Courses -->
+      <section class="lg:col-span-7 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">Semesters &amp; Courses</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">A+=10 &middot; A=9 &middot; A-=8 &middot; B+=7 &middot; B=6 &middot; B-=5 &middot; C+=4 &middot; C=3 &middot; F=0</p>
+          </div>
+          <div class="flex items-center gap-2 no-print">
+            <button type="button" id="btnExpandAll" class="px-2.5 py-1.5 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800 border border-transparent hover:border-slate-200 dark:hover:border-slate-700 transition-colors">
+              Expand All
+            </button>
+            <button type="button" id="btnCollapseAll" class="px-2.5 py-1.5 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800 border border-transparent hover:border-slate-200 dark:hover:border-slate-700 transition-colors">
+              Collapse All
+            </button>
+          </div>
+        </div>
+
+        <div id="semestersContainer" class="space-y-3.5"></div>
+      </section>
+
+      <!-- Right: Trajectory Chart & Target CGPA Planner -->
+      <aside class="lg:col-span-5 space-y-5 lg:sticky lg:top-20">
+
+        <!-- Trajectory Chart -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 card-shadow">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900 dark:text-white">SGPA &amp; CGPA Trajectory</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Semester SGPA bars &amp; cumulative CGPA trend</p>
+            </div>
+            <div class="flex items-center gap-3 text-[11px] font-medium">
+              <span class="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
+                <span class="w-2.5 h-2.5 rounded-sm bg-indigo-500/25 border border-indigo-600"></span> SGPA
+              </span>
+              <span class="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span> CGPA
+              </span>
+            </div>
+          </div>
+
+          <svg id="trajectorySvg" class="w-full h-56 overflow-visible" viewBox="0 0 420 215" role="img" aria-label="SGPA and CGPA Trajectory Chart"></svg>
+          <div id="chartInfoReadout" class="mt-2 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/80 text-xs text-slate-600 dark:text-slate-300 flex items-center justify-between tabular-nums">
+            <span>Add courses to view trajectory</span>
+            <span class="font-mono font-semibold">&mdash;</span>
+          </div>
+        </div>
+
+        <!-- Target CGPA Planner -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 card-shadow space-y-3.5">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white">Target CGPA Planner</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Calculate the exact SGPA required next semester</p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="inputTargetCgpa" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Target CGPA</label>
+              <input id="inputTargetCgpa" type="number" step="0.05" min="1" max="10" value="8.00" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-sm font-bold text-slate-900 dark:text-white tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-600" />
+            </div>
+            <div>
+              <label for="inputNextCredits" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Next Sem Credits</label>
+              <input id="inputNextCredits" type="number" step="1" min="1" max="40" value="23" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-sm font-bold text-slate-900 dark:text-white tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-600" />
+            </div>
+          </div>
+
+          <div class="rounded-xl p-4 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/80 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-slate-600 dark:text-slate-300">Required Next SGPA</span>
+              <span id="plannerStatusBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400">
+                Achievable
+              </span>
+            </div>
+            <div class="flex items-baseline justify-between">
+              <span id="plannerRequiredSgpa" class="text-2xl font-extrabold text-slate-900 dark:text-white tabular-nums">8.00</span>
+              <span id="plannerRequiredCp" class="text-xs text-slate-500 dark:text-slate-400 tabular-nums">Needs 184.0 CP</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+              <div id="plannerProgressBar" class="h-full rounded-full bg-emerald-600 transition-all duration-300" style="width: 80%;"></div>
+            </div>
+            <p id="plannerMessage" class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed"></p>
+          </div>
+        </div>
+
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =====================================================================
+         1. CONSTANTS & STATE
+         ===================================================================== */
+      const GRADE_POINTS = {
+        'A+': 10, 'A': 9, 'A-': 8, 'B+': 7, 'B': 6, 'B-': 5, 'C+': 4, 'C': 3, 'F': 0
+      };
+      const GP_TO_GRADE = {
+        10: 'A+', 9: 'A', 8: 'A-', 7: 'B+', 6: 'B', 5: 'B-', 4: 'C+', 3: 'C', 0: 'F'
+      };
+      const GRADE_OPTIONS = ['A+', 'A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'F'];
+      const STORAGE_KEY = 'amity_cgpa_studio_v4';
+      const THEME_KEY = 'amity_cgpa_theme_v4';
+
+      const state = {
+        semesters: []
+      };
+
+      let ocrQueue = [];
+      let ocrReviewCourses = [];
+      let ocrDetectedSemNumber = null;
+      let isOcrScanning = false;
+      let toastTimer = null;
+
+      function uid(prefix) {
+        return prefix + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
+      }
+
+      function escapeHtml(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function showToast(msg, isWarn) {
+        const el = document.getElementById('toast');
+        const msgEl = document.getElementById('toastMessage');
+        const dotEl = document.getElementById('toastDot');
+        if (!el || !msgEl || !dotEl) return;
+        msgEl.textContent = msg;
+        dotEl.className = 'w-2.5 h-2.5 rounded-full shrink-0 ' + (isWarn ? 'bg-amber-400' : 'bg-emerald-400');
+        el.classList.remove('translate-y-16', 'opacity-0');
+        el.classList.add('translate-y-0', 'opacity-100');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          el.classList.add('translate-y-16', 'opacity-0');
+          el.classList.remove('translate-y-0', 'opacity-100');
+        }, 2800);
+      }
+
+      /* =====================================================================
+         2. DATA FACTORIES & LOCALSTORAGE
+         ===================================================================== */
+      function createBlankState() {
+        return [
+          {
+            id: uid('sem'),
+            name: 'Semester 1',
+            mode: 'courses',
+            expanded: true,
+            directAcu: 20,
+            directSgpa: 0,
+            courses: [
+              { id: uid('c'), title: '', acu: 4, grade: 'A', mandatory: false },
+              { id: uid('c'), title: '', acu: 4, grade: 'A-', mandatory: false },
+              { id: uid('c'), title: '', acu: 3, grade: 'B+', mandatory: false }
+            ]
+          }
+        ];
+      }
+
+      function createSampleData() {
+        return [
+          {
+            id: uid('sem'),
+            name: 'Semester 1',
+            mode: 'courses',
+            expanded: false,
+            directAcu: 20,
+            directSgpa: 7.9,
+            courses: [
+              { id: uid('c'), title: 'MATH101 — Applied Mathematics I', acu: 4, grade: 'A-', mandatory: false },
+              { id: uid('c'), title: 'CSIT101 — Programming in C', acu: 4, grade: 'A', mandatory: false },
+              { id: uid('c'), title: 'PHYS102 — Engineering Physics', acu: 4, grade: 'B+', mandatory: false },
+              { id: uid('c'), title: 'ES101 — Engineering Mechanics', acu: 4, grade: 'B', mandatory: false },
+              { id: uid('c'), title: 'BC101 — Communication Skills I', acu: 2, grade: 'A', mandatory: false },
+              { id: uid('c'), title: 'EVS101 — Environmental Studies *', acu: 2, grade: 'A+', mandatory: true }
+            ]
+          },
+          {
+            id: uid('sem'),
+            name: 'Semester 2',
+            mode: 'courses',
+            expanded: true,
+            directAcu: 22,
+            directSgpa: 7.55,
+            courses: [
+              { id: uid('c'), title: 'CSIT124 — Data Structures Using C', acu: 4, grade: 'A', mandatory: false },
+              { id: uid('c'), title: 'CSE202 — Operating Systems', acu: 4, grade: 'A-', mandatory: false },
+              { id: uid('c'), title: 'CSE205 — Database Management Systems', acu: 4, grade: 'A+', mandatory: false },
+              { id: uid('c'), title: 'ES203 — Object Oriented Programming', acu: 4, grade: 'B+', mandatory: false },
+              { id: uid('c'), title: 'MATH122 — Applied Mathematics II', acu: 3, grade: 'F', mandatory: false },
+              { id: uid('c'), title: 'BS201 — Behavioral Science', acu: 3, grade: 'B+', mandatory: false }
+            ]
+          }
+        ];
+      }
+
+      function sanitizeSemesters(raw) {
+        if (!Array.isArray(raw) || raw.length === 0) return null;
+        const out = [];
+        for (let i = 0; i < raw.length; i++) {
+          const s = raw[i];
+          if (!s || typeof s !== 'object') continue;
+          const courses = Array.isArray(s.courses)
+            ? s.courses.filter(function (c) { return c && typeof c === 'object'; }).map(function (c) {
+                return {
+                  id: typeof c.id === 'string' && c.id ? c.id : uid('c'),
+                  title: typeof c.title === 'string' ? c.title : '',
+                  acu: Math.max(0, Math.min(10, Number(c.acu) || 0)),
+                  grade: Object.prototype.hasOwnProperty.call(GRADE_POINTS, c.grade) ? c.grade : 'A',
+                  mandatory: Boolean(c.mandatory)
+                };
+              })
+            : [];
+          out.push({
+            id: typeof s.id === 'string' && s.id ? s.id : uid('sem'),
+            name: typeof s.name === 'string' && s.name.trim() ? s.name : 'Semester ' + (out.length + 1),
+            mode: s.mode === 'direct' ? 'direct' : 'courses',
+            expanded: typeof s.expanded === 'boolean' ? s.expanded : i === raw.length - 1,
+            directAcu: Math.max(0, Math.min(60, Number(s.directAcu) || 0)),
+            directSgpa: Math.max(0, Math.min(10, Number(s.directSgpa) || 0)),
+            courses: courses.length > 0 ? courses : [{ id: uid('c'), title: '', acu: 4, grade: 'A', mandatory: false }]
+          });
+        }
+        return out.length > 0 ? out : null;
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.semesters));
+        } catch (e) { /* ignore */ }
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const valid = sanitizeSemesters(JSON.parse(raw));
+            if (valid) {
+              state.semesters = valid;
+              return;
+            }
+          }
+        } catch (e) { /* ignore */ }
+        state.semesters = createBlankState();
+      }
+
+      function restoreTheme() {
+        try {
+          if (localStorage.getItem(THEME_KEY) === 'dark') {
+            document.documentElement.classList.add('dark');
+          }
+        } catch (e) { /* ignore */ }
+      }
+
+      function toggleTheme() {
+        const isDark = document.documentElement.classList.toggle('dark');
+        try {
+          localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+        } catch (e) { /* ignore */ }
+      }
+
+      /* =====================================================================
+         3. CALCULATION ENGINE
+         ===================================================================== */
+      function computeMetrics() {
+        let cumCp = 0;
+        let cumAcu = 0;
+        let totalBackPapers = 0;
+
+        const semesterResults = state.semesters.map(function (sem) {
+          let semAcu = 0;
+          let semCp = 0;
+          let backPapers = 0;
+
+          if (sem.mode === 'courses') {
+            sem.courses.forEach(function (c) {
+              if (c.mandatory) return;
+              const acu = Math.max(0, Number(c.acu) || 0);
+              const gp = Object.prototype.hasOwnProperty.call(GRADE_POINTS, c.grade) ? GRADE_POINTS[c.grade] : 0;
+              semAcu += acu;
+              semCp += acu * gp;
+              if (c.grade === 'F' && acu > 0) backPapers += 1;
+            });
+          } else {
+            semAcu = Math.max(0, Number(sem.directAcu) || 0);
+            const sgpa = Math.max(0, Math.min(10, Number(sem.directSgpa) || 0));
+            semCp = semAcu * sgpa;
+          }
+
+          const exactSgpa = semAcu > 0 ? semCp / semAcu : 0;
+          const roundedSgpa = Number(exactSgpa.toFixed(2));
+
+          cumCp += semCp;
+          cumAcu += semAcu;
+          totalBackPapers += backPapers;
+
+          const exactCgpa = cumAcu > 0 ? cumCp / cumAcu : 0;
+          const roundedCgpa = Number(exactCgpa.toFixed(2));
+
+          return {
+            sem: sem,
+            semAcu: semAcu,
+            semCp: semCp,
+            backPapers: backPapers,
+            exactSgpa: exactSgpa,
+            roundedSgpa: roundedSgpa,
+            exactCgpa: exactCgpa,
+            roundedCgpa: roundedCgpa
+          };
+        });
+
+        const exactOverallCgpa = cumAcu > 0 ? cumCp / cumAcu : 0;
+        return {
+          semesterResults: semesterResults,
+          totalCp: cumCp,
+          totalAcu: cumAcu,
+          totalBackPapers: totalBackPapers,
+          exactOverallCgpa: exactOverallCgpa,
+          overallCgpa: Number(exactOverallCgpa.toFixed(2))
+        };
+      }
+
+      /* =====================================================================
+         4. RENDERING
+         ===================================================================== */
+      function renderAll(preserveInputs) {
+        saveState();
+        const metrics = computeMetrics();
+        renderKpis(metrics);
+        if (preserveInputs) {
+          updateLiveBadges(metrics);
+        } else {
+          renderSemesters(metrics);
+        }
+        renderTrajectoryChart(metrics);
+        updateTargetPlanner(metrics);
+      }
+
+      function renderKpis(m) {
+        document.getElementById('kpiCgpaValue').textContent = m.overallCgpa.toFixed(2);
+        document.getElementById('kpiCgpaExact').textContent = 'Exact: ' + m.exactOverallCgpa.toFixed(4);
+        document.getElementById('kpiAcuValue').textContent = String(m.totalAcu);
+        document.getElementById('kpiCpSub').textContent = Number(m.totalCp.toFixed(2)) + ' Total Credit Points (CP)';
+        document.getElementById('kpiSemCountValue').textContent = String(m.semesterResults.length);
+        const backEl = document.getElementById('kpiBackValue');
+        backEl.textContent = String(m.totalBackPapers);
+        backEl.className = 'text-3xl sm:text-4xl font-extrabold tracking-tight tabular-nums ' +
+          (m.totalBackPapers > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400');
+      }
+
+      function updateLiveBadges(m) {
+        m.semesterResults.forEach(function (res) {
+          const card = document.querySelector('[data-sem-card="' + res.sem.id + '"]');
+          if (!card) return;
+          const sgpaEl = card.querySelector('[data-role="sem-sgpa"]');
+          const cgpaEl = card.querySelector('[data-role="sem-cgpa"]');
+          const subEl = card.querySelector('[data-role="sem-sub"]');
+          const exactEl = card.querySelector('[data-role="sem-exact"]');
+          const backBadgeEl = card.querySelector('[data-role="sem-back-badge"]');
+          if (sgpaEl) sgpaEl.textContent = res.roundedSgpa.toFixed(2);
+          if (cgpaEl) cgpaEl.textContent = res.roundedCgpa.toFixed(2);
+          if (subEl) {
+            const countLabel = res.sem.mode === 'courses'
+              ? res.sem.courses.length + ' Course' + (res.sem.courses.length === 1 ? '' : 's')
+              : 'Direct Mode';
+            subEl.textContent = res.semAcu + ' ACU · ' + Number(res.semCp.toFixed(2)) + ' CP · ' + countLabel;
+          }
+          if (backBadgeEl) {
+            if (res.backPapers > 0) {
+              backBadgeEl.textContent = res.backPapers + ' Back Paper' + (res.backPapers === 1 ? '' : 's');
+              backBadgeEl.classList.remove('hidden');
+            } else {
+              backBadgeEl.classList.add('hidden');
+            }
+          }
+          if (exactEl) exactEl.textContent = res.exactSgpa.toFixed(4) + ' (' + Number(res.semCp.toFixed(2)) + ' CP ÷ ' + res.semAcu + ' ACU)';
+          if (res.sem.mode === 'courses') {
+            res.sem.courses.forEach(function (c) {
+              const cpEl = card.querySelector('[data-course-cp="' + c.id + '"]');
+              if (cpEl) {
+                const gp = GRADE_POINTS[c.grade] || 0;
+                cpEl.textContent = c.mandatory ? 'Excl.*' : String((Number(c.acu) || 0) * gp);
+              }
+            });
+          }
+        });
+      }
+
+      function renderSemesters(m) {
+        const container = document.getElementById('semestersContainer');
+        if (!container) return;
+
+        container.innerHTML = m.semesterResults.map(function (res) {
+          const sem = res.sem;
+          const sgpaClass = res.roundedSgpa >= 8
+            ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/60'
+            : res.roundedSgpa >= 6.5
+              ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-400 border-indigo-200 dark:border-indigo-800/60'
+              : 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-800/60';
+
+          const backBadgeHtml =
+            '<span data-role="sem-back-badge" class="' + (res.backPapers > 0 ? 'inline-flex' : 'hidden') + ' items-center rounded-full text-xs font-semibold px-2.5 py-0.5 leading-none whitespace-nowrap bg-[#FFF1F2] text-[#E11D48] border border-[#FECDD3] dark:bg-rose-500/15 dark:text-[#FDA4AF] dark:border-rose-500/35">' +
+              res.backPapers + ' Back Paper' + (res.backPapers === 1 ? '' : 's') +
+            '</span>';
+
+          const countLabel = sem.mode === 'courses'
+            ? sem.courses.length + ' Course' + (sem.courses.length === 1 ? '' : 's')
+            : 'Direct Mode';
+
+          const deleteSemBtn = m.semesterResults.length > 1
+            ? '<button type="button" data-action="delete-sem" data-sem-id="' + escapeHtml(sem.id) + '" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors">Delete</button>'
+            : '';
+
+          let bodyHtml = '';
+          if (sem.mode === 'courses') {
+            const rowsHtml = sem.courses.map(function (c, idx) {
+              const gp = GRADE_POINTS[c.grade] || 0;
+              const cpText = c.mandatory ? 'Excl.*' : String((Number(c.acu) || 0) * gp);
+              const isFail = c.grade === 'F' && !c.mandatory;
+              const opts = GRADE_OPTIONS.map(function (g) {
+                return '<option value="' + g + '"' + (c.grade === g ? ' selected' : '') + '>' + g + ' (' + GRADE_POINTS[g] + ')</option>';
+              }).join('');
+
+              return (
+                '<tr class="border-b border-slate-200/70 dark:border-slate-800/80 last:border-none ' + (isFail ? 'bg-rose-50/60 dark:bg-rose-950/20' : '') + (c.mandatory ? ' opacity-70' : '') + '">' +
+                  '<td class="py-2 pr-2">' +
+                    '<input type="text" data-input="course-title" data-sem-id="' + escapeHtml(sem.id) + '" data-course-id="' + escapeHtml(c.id) + '" value="' + escapeHtml(c.title) + '" placeholder="Course ' + (idx + 1) + ' (e.g. CSE202 Operating Systems)" class="w-full min-w-[140px] px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-600" />' +
+                  '</td>' +
+                  '<td class="py-2 px-1.5 w-20">' +
+                    '<input type="number" min="1" max="10" step="1" data-input="course-acu" data-sem-id="' + escapeHtml(sem.id) + '" data-course-id="' + escapeHtml(c.id) + '" value="' + (Number(c.acu) || 0) + '" class="w-full px-2 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-center tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-600" />' +
+                  '</td>' +
+                  '<td class="py-2 px-1.5 w-24">' +
+                    '<select data-input="course-grade" data-sem-id="' + escapeHtml(sem.id) + '" data-course-id="' + escapeHtml(c.id) + '" class="w-full px-2 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-600">' + opts + '</select>' +
+                  '</td>' +
+                  '<td data-course-cp="' + escapeHtml(c.id) + '" class="py-2 px-2 text-center text-xs font-mono font-bold tabular-nums">' + cpText + '</td>' +
+                  '<td class="py-2 px-1.5 text-center no-print">' +
+                    '<input type="checkbox" data-input="course-mandatory" data-sem-id="' + escapeHtml(sem.id) + '" data-course-id="' + escapeHtml(c.id) + '"' + (c.mandatory ? ' checked' : '') + ' title="Mandatory Non-Credit (*)" class="w-4 h-4 rounded border-slate-300 text-amber-600 cursor-pointer" />' +
+                  '</td>' +
+                  '<td class="py-2 pl-1 text-right no-print">' +
+                    '<button type="button" data-action="delete-course" data-sem-id="' + escapeHtml(sem.id) + '" data-course-id="' + escapeHtml(c.id) + '" aria-label="Delete Course" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors">&times;</button>' +
+                  '</td>' +
+                '</tr>'
+              );
+            }).join('');
+
+            bodyHtml =
+              '<div class="overflow-x-auto">' +
+                '<table class="w-full text-left border-collapse">' +
+                  '<thead><tr class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">' +
+                    '<th class="pb-2 pr-2">Course Code / Title</th>' +
+                    '<th class="pb-2 px-1.5 text-center">ACU</th>' +
+                    '<th class="pb-2 px-1.5 text-center">Grade</th>' +
+                    '<th class="pb-2 px-2 text-center">CP</th>' +
+                    '<th class="pb-2 px-1.5 text-center no-print">Mand.*</th>' +
+                    '<th class="pb-2 pl-1 no-print"></th>' +
+                  '</tr></thead>' +
+                  '<tbody>' + rowsHtml + '</tbody>' +
+                '</table>' +
+              '</div>' +
+              '<div class="flex flex-wrap items-center justify-between gap-2 pt-1 no-print">' +
+                '<button type="button" data-action="add-course" data-sem-id="' + escapeHtml(sem.id) + '" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 border border-slate-200 dark:border-slate-700 transition-colors">+ Add Course</button>' +
+                '<span class="text-[11px] text-slate-400 tabular-nums">Exact SGPA: <strong data-role="sem-exact" class="font-mono text-slate-600 dark:text-slate-300">' + res.exactSgpa.toFixed(4) + ' (' + Number(res.semCp.toFixed(2)) + ' CP &divide; ' + res.semAcu + ' ACU)</strong></span>' +
+              '</div>';
+          } else {
+            bodyHtml =
+              '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' +
+                '<div>' +
+                  '<label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Semester SGPA (0&ndash;10)</label>' +
+                  '<input type="number" min="0" max="10" step="0.01" data-input="direct-sgpa" data-sem-id="' + escapeHtml(sem.id) + '" value="' + sem.directSgpa + '" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-600" />' +
+                '</div>' +
+                '<div>' +
+                  '<label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Total Credits (ACU)</label>' +
+                  '<input type="number" min="0" max="50" step="1" data-input="direct-acu" data-sem-id="' + escapeHtml(sem.id) + '" value="' + sem.directAcu + '" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-600" />' +
+                '</div>' +
+              '</div>';
+          }
+
+          return (
+            '<article data-sem-card="' + escapeHtml(sem.id) + '" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 card-shadow overflow-hidden">' +
+              '<div class="px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">' +
+                '<div class="flex items-center gap-2.5 min-w-0 flex-1">' +
+                  '<button type="button" data-action="toggle-sem" data-sem-id="' + escapeHtml(sem.id) + '" aria-label="Toggle semester" class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0 transition-colors">' +
+                    '<svg class="w-4 h-4 transform transition-transform ' + (sem.expanded ? 'rotate-180' : '') + '" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>' +
+                  '</button>' +
+                  '<div class="min-w-0">' +
+                    '<div class="flex flex-wrap items-center gap-2">' +
+                      '<input type="text" data-input="sem-name" data-sem-id="' + escapeHtml(sem.id) + '" value="' + escapeHtml(sem.name) + '" class="text-sm font-bold text-slate-900 dark:text-white bg-transparent hover:bg-slate-100 dark:hover:bg-slate-800 px-1.5 py-0.5 -ml-1.5 rounded-lg border border-transparent focus:border-indigo-500 focus:outline-none w-32 sm:w-36" />' +
+                      backBadgeHtml +
+                    '</div>' +
+                    '<div data-role="sem-sub" class="text-xs text-slate-500 dark:text-slate-400 tabular-nums mt-0.5">' + res.semAcu + ' ACU &middot; ' + Number(res.semCp.toFixed(2)) + ' CP &middot; ' + countLabel + '</div>' +
+                  '</div>' +
+                '</div>' +
+                '<div class="flex items-center gap-3.5 shrink-0">' +
+                  '<div class="text-right tabular-nums">' +
+                    '<div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">CUM. CGPA</div>' +
+                    '<div data-role="sem-cgpa" class="text-sm font-bold text-slate-800 dark:text-slate-100 leading-tight">' + res.roundedCgpa.toFixed(2) + '</div>' +
+                  '</div>' +
+                  '<div class="px-3 py-1.5 rounded-xl border ' + sgpaClass + ' text-center tabular-nums min-w-[64px]">' +
+                    '<div class="text-[10px] font-semibold uppercase tracking-wider opacity-80">SGPA</div>' +
+                    '<div data-role="sem-sgpa" class="text-sm font-extrabold leading-tight">' + res.roundedSgpa.toFixed(2) + '</div>' +
+                  '</div>' +
+                '</div>' +
+              '</div>' +
+
+              '<div class="' + (sem.expanded ? 'block' : 'hidden') + ' print-expand border-t border-slate-200 dark:border-slate-800 px-4 sm:px-5 py-4 bg-slate-50/40 dark:bg-slate-950/30 space-y-4">' +
+                '<div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-200/70 dark:border-slate-800 no-print">' +
+                  '<button type="button" data-action="toggle-mode" data-sem-id="' + escapeHtml(sem.id) + '" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors">' +
+                    (sem.mode === 'courses' ? 'Switch to Direct Mode' : 'Switch to Course Mode') +
+                  '</button>' +
+                  '<div class="flex items-center gap-2">' +
+                    '<button type="button" data-action="scan-sem" data-sem-id="' + escapeHtml(sem.id) + '" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/60 transition-colors">Scan Screenshot</button>' +
+                    deleteSemBtn +
+                  '</div>' +
+                '</div>' +
+                bodyHtml +
+              '</div>' +
+            '</article>'
+          );
+        }).join('');
+      }
+
+      function renderTrajectoryChart(m) {
+        const svg = document.getElementById('trajectorySvg');
+        const readout = document.getElementById('chartInfoReadout');
+        if (!svg) return;
+
+        const results = m.semesterResults;
+        if (!results.length || m.totalAcu === 0) {
+          svg.innerHTML = '<text x="210" y="108" text-anchor="middle" fill="#94A3B8" font-size="12">Enter courses or load sample data to view chart</text>';
+          if (readout) readout.innerHTML = '<span>No credit data yet</span><span class="font-mono font-semibold">&mdash;</span>';
+          return;
+        }
+
+        const width = 420, height = 215, padL = 34, padR = 18, padT = 22, padB = 30;
+        const plotW = width - padL - padR;
+        const plotH = height - padT - padB;
+        const allVals = results.reduce(function (acc, r) { acc.push(r.roundedSgpa, r.roundedCgpa); return acc; }, []);
+        const yMin = Math.min.apply(null, allVals) < 4 ? 0 : 4;
+        const yMax = 10;
+
+        function getY(val) { return padT + plotH - ((val - yMin) / (yMax - yMin)) * plotH; }
+        const stepX = plotW / results.length;
+        function getX(i) { return padL + stepX * i + stepX / 2; }
+
+        let markup = '';
+        const ticks = yMin === 0 ? [0, 2.5, 5, 7.5, 10] : [4, 5.5, 7, 8.5, 10];
+        ticks.forEach(function (t) {
+          const y = getY(t);
+          markup += '<line x1="' + padL + '" y1="' + y + '" x2="' + (width - padR) + '" y2="' + y + '" stroke="currentColor" class="text-slate-200 dark:text-slate-800" stroke-width="1" stroke-dasharray="' + (t === yMin ? 'none' : '3,3') + '" />';
+          markup += '<text x="' + (padL - 6) + '" y="' + (y + 3.5) + '" text-anchor="end" fill="#94A3B8" font-size="10" font-family="JetBrains Mono, monospace">' + t.toFixed(1) + '</text>';
+        });
+
+        const barW = Math.min(34, stepX * 0.48);
+        results.forEach(function (r, i) {
+          const cx = getX(i);
+          const barTop = getY(r.roundedSgpa);
+          const barH = Math.max(2, getY(yMin) - barTop);
+          markup += '<rect x="' + (cx - barW / 2) + '" y="' + barTop + '" width="' + barW + '" height="' + barH + '" rx="6" fill="rgba(79,70,229,0.22)" stroke="#4F46E5" stroke-width="1.4" />';
+          markup += '<text x="' + cx + '" y="' + (height - 10) + '" text-anchor="middle" fill="#64748B" font-size="10.5" font-weight="600">S' + (i + 1) + '</text>';
+        });
+
+        if (results.length > 1) {
+          const pts = results.map(function (r, i) { return getX(i) + ',' + getY(r.roundedCgpa); }).join(' ');
+          markup += '<polyline fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="' + pts + '" />';
+        }
+
+        results.forEach(function (r, i) {
+          const cx = getX(i);
+          const cy = getY(r.roundedCgpa);
+          markup += '<circle cx="' + cx + '" cy="' + cy + '" r="4.5" fill="#059669" stroke="#FFFFFF" stroke-width="1.5" />';
+          markup += '<text x="' + cx + '" y="' + (cy - 9) + '" text-anchor="middle" fill="#059669" font-size="10" font-weight="700" font-family="JetBrains Mono, monospace">' + r.roundedCgpa.toFixed(2) + '</text>';
+          markup += '<rect data-chart-index="' + i + '" x="' + (padL + stepX * i) + '" y="' + padT + '" width="' + stepX + '" height="' + plotH + '" fill="transparent" class="cursor-pointer" />';
+        });
+
+        svg.innerHTML = markup;
+        const last = results[results.length - 1];
+        if (readout && last) {
+          readout.innerHTML = '<span class="font-semibold text-slate-800 dark:text-slate-200">' + escapeHtml(last.sem.name) + ' (' + last.semAcu + ' ACU)</span>' +
+            '<span class="font-mono font-bold"><span class="text-indigo-600 dark:text-indigo-400">SGPA ' + last.roundedSgpa.toFixed(2) + '</span> &middot; <span class="text-emerald-600 dark:text-emerald-400">CGPA ' + last.roundedCgpa.toFixed(2) + '</span></span>';
+        }
+      }
+
+      function updateTargetPlanner(precomputed) {
+        const m = precomputed || computeMetrics();
+        const targetEl = document.getElementById('inputTargetCgpa');
+        const nextEl = document.getElementById('inputNextCredits');
+        if (!targetEl || !nextEl) return;
+
+        const targetCgpa = Math.min(10, Math.max(0, Number(targetEl.value) || 0));
+        const nextCredits = Math.max(1, Number(nextEl.value) || 23);
+
+        const futureAcu = m.totalAcu + nextCredits;
+        const reqCp = (targetCgpa * futureAcu) - m.totalCp;
+        const reqSgpa = reqCp / nextCredits;
+
+        const sgpaOut = document.getElementById('plannerRequiredSgpa');
+        const cpOut = document.getElementById('plannerRequiredCp');
+        const badge = document.getElementById('plannerStatusBadge');
+        const bar = document.getElementById('plannerProgressBar');
+        const msg = document.getElementById('plannerMessage');
+
+        if (reqSgpa <= 0) {
+          sgpaOut.textContent = '0.00';
+          cpOut.textContent = 'Already achieved';
+          badge.textContent = 'Achieved';
+          badge.className = 'inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400';
+          bar.style.width = '100%';
+          bar.className = 'h-full rounded-full bg-emerald-600 transition-all duration-300';
+          msg.textContent = 'Your current CGPA (' + m.overallCgpa.toFixed(2) + ') already meets or exceeds ' + targetCgpa.toFixed(2) + '.';
+          return;
+        }
+
+        sgpaOut.textContent = reqSgpa.toFixed(2);
+        cpOut.textContent = 'Needs ' + reqCp.toFixed(1) + ' CP';
+        bar.style.width = Math.min(100, Math.max(5, (reqSgpa / 10) * 100)) + '%';
+
+        if (reqSgpa > 10) {
+          const maxPoss = (m.totalCp + nextCredits * 10) / futureAcu;
+          badge.textContent = 'Impossible (> 10.0)';
+          badge.className = 'inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-400';
+          bar.className = 'h-full rounded-full bg-rose-600 transition-all duration-300';
+          msg.textContent = 'Requires ' + reqSgpa.toFixed(2) + ' SGPA (above 10.0). Max possible CGPA next semester is ' + maxPoss.toFixed(2) + '.';
+        } else if (reqSgpa > 8.8) {
+          badge.textContent = 'Challenging';
+          badge.className = 'inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300';
+          bar.className = 'h-full rounded-full bg-amber-500 transition-all duration-300';
+          msg.textContent = 'Aim for mostly A+ (10) and A (9) grades across ' + nextCredits + ' credits.';
+        } else {
+          badge.textContent = 'Achievable';
+          badge.className = 'inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400';
+          bar.className = 'h-full rounded-full bg-emerald-600 transition-all duration-300';
+          msg.textContent = 'Scoring ' + reqSgpa.toFixed(2) + ' SGPA across ' + nextCredits + ' credits will reach ' + targetCgpa.toFixed(2) + ' CGPA.';
+        }
+      }
+
+      /* =====================================================================
+         5. UNIFIED ADD SEMESTER & OCR MODAL + UPGRADED AMIZONE PARSER
+         ===================================================================== */
+      function setAddModalTab(tab) {
+        const manualPanel = document.getElementById('manualAddPanel');
+        const scanPanel = document.getElementById('scanAddPanel');
+        const tabManual = document.getElementById('tabAddManual');
+        const tabScan = document.getElementById('tabAddScan');
+        const activeCls = 'px-3 py-2 rounded-lg text-xs font-semibold transition-all bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm';
+        const idleCls = 'px-3 py-2 rounded-lg text-xs font-semibold transition-all text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white';
+
+        if (tab === 'scan') {
+          manualPanel.classList.add('hidden');
+          scanPanel.classList.remove('hidden');
+          tabManual.className = idleCls;
+          tabScan.className = activeCls;
+        } else {
+          scanPanel.classList.add('hidden');
+          manualPanel.classList.remove('hidden');
+          tabManual.className = activeCls;
+          tabScan.className = idleCls;
+        }
+      }
+
+      function openOcrModal(targetSemId, defaultTab) {
+        ocrQueue = [];
+        ocrReviewCourses = [];
+        ocrDetectedSemNumber = null;
+        isOcrScanning = false;
+
+        const tabsEl = document.getElementById('addSemTabs');
+        const titleEl = document.getElementById('ocrModalTitle');
+        const subEl = document.getElementById('ocrModalSubtitle');
+        const applyBtn = document.getElementById('btnApplyOcr');
+        const manualNameEl = document.getElementById('manualSemName');
+
+        if (manualNameEl) {
+          manualNameEl.value = 'Semester ' + (state.semesters.length + 1);
+        }
+
+        const sel = document.getElementById('ocrTargetSelect');
+        sel.innerHTML = '<option value="__new__">+ Create New Semester</option>' +
+          state.semesters.map(function (s) {
+            return '<option value="' + escapeHtml(s.id) + '">Replace courses in ' + escapeHtml(s.name) + '</option>';
+          }).join('');
+        sel.value = targetSemId || '__new__';
+
+        if (targetSemId) {
+          tabsEl.classList.add('hidden');
+          titleEl.textContent = 'Scan Amizone Result Screenshots';
+          subEl.textContent = '100% local in-browser OCR — screenshots never leave your device';
+          applyBtn.textContent = 'Apply to Semester';
+          setAddModalTab('scan');
+        } else {
+          tabsEl.classList.remove('hidden');
+          titleEl.textContent = 'Add Semester';
+          subEl.textContent = 'Enter grades manually or scan your Amizone result screenshot';
+          applyBtn.textContent = 'Add Scanned Semester';
+          setAddModalTab(defaultTab === 'scan' ? 'scan' : 'manual');
+        }
+
+        document.getElementById('ocrIdleState').classList.remove('hidden');
+        document.getElementById('ocrProgressState').classList.add('hidden');
+        document.getElementById('ocrQueueSection').classList.add('hidden');
+        document.getElementById('ocrResultSection').classList.add('hidden');
+        document.getElementById('ocrReviewTableWrap').classList.add('hidden');
+        document.getElementById('ocrModal').classList.remove('modal-hidden');
+      }
+
+      function closeOcrModal() {
+        if (isOcrScanning) return;
+        document.getElementById('ocrModal').classList.add('modal-hidden');
+        ocrQueue = [];
+        ocrReviewCourses = [];
+      }
+
+      function addFilesToQueue(fileList) {
+        if (isOcrScanning) return;
+        const files = Array.from(fileList || []).filter(function (f) { return f && f.type && f.type.startsWith('image/'); });
+        if (!files.length) return;
+        files.forEach(function (file) {
+          const reader = new FileReader();
+          reader.onload = function (e) {
+            ocrQueue.push({ id: uid('img'), previewUrl: e.target.result });
+            renderOcrQueue();
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function renderOcrQueue() {
+        const sec = document.getElementById('ocrQueueSection');
+        const grid = document.getElementById('ocrThumbGrid');
+        const lbl = document.getElementById('ocrQueueCountLabel');
+        if (ocrQueue.length === 0) {
+          sec.classList.add('hidden');
+          return;
+        }
+        sec.classList.remove('hidden');
+        lbl.textContent = ocrQueue.length + ' screenshot' + (ocrQueue.length > 1 ? 's' : '') + ' queued';
+        grid.innerHTML = ocrQueue.map(function (item, idx) {
+          return '<div class="relative w-20 h-16 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 shrink-0">' +
+            '<img src="' + item.previewUrl + '" alt="Screenshot ' + (idx + 1) + '" class="w-full h-full object-cover" />' +
+            '<span class="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-slate-900/75 text-[10px] font-bold text-white">#' + (idx + 1) + '</span>' +
+            '<button type="button" data-remove-img="' + escapeHtml(item.id) + '" aria-label="Remove" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-rose-600 text-white flex items-center justify-center text-xs font-bold hover:bg-rose-700">&times;</button>' +
+          '</div>';
+        }).join('');
+      }
+
+      function preprocessImage(previewUrl) {
+        return new Promise(function (resolve, reject) {
+          const img = new Image();
+          img.onerror = function () { reject(new Error('Could not load image.')); };
+          img.onload = function () {
+            const scale = img.width < 1600 ? 2 : 1;
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+            const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const d = imgData.data;
+            const contrast = 1.25;
+            const intercept = 128 * (1 - contrast);
+            for (let i = 0; i < d.length; i += 4) {
+              const g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+              const v = Math.min(255, Math.max(0, g * contrast + intercept));
+              d[i] = v; d[i + 1] = v; d[i + 2] = v;
+            }
+            ctx.putImageData(imgData, 0, 0);
+            resolve(canvas);
+          };
+          img.src = previewUrl;
+        });
+      }
+
+      /* Upgraded Amizone Parser: anchors on Max Total ("100"), strips desktop sidebar noise,
+         recovers glitched ACU/GP/Course Codes, and cleans trailing Roman numeral artifacts. */
+      function parseAmizoneText(rawText) {
+        const lines = String(rawText || '')
+          .split(/\r?\n/)
+          .map(function (l) { return l.replace(/\s+/g, ' ').trim(); })
+          .filter(Boolean);
+
+        let semesterNumber = null;
+        const semMatch = String(rawText || '').match(/Exam\s*Result\s*[:|\[\]\s-]*(\d{1,2})/i);
+        if (semMatch) semesterNumber = parseInt(semMatch[1], 10);
+
+        const courses = [];
+        const seenKeys = new Set();
+
+        const anchorRegex = /\b(100|1[0O]{2}|50|200)\s+([0-9a-zA-Z]{1,2})\s+([A-F][+-]?|AB|I)\s+(\d{1,2})\s+([0-9A-Za-z]{1,3})(?:\s+([0-9a-zA-Z]{1,2}))?/i;
+        const strictCodeRegex = /^([A-Z]{2,5})(\d{2,4})$/;
+        const fuzzyCodeRegex = /^([A-Z]{2,5})([0-9OIlNA]{2,4})$/;
+
+        function normalizeToken(tok) {
+          return tok
+            .replace(/^[^A-Za-z0-9€£¢$]+|[^A-Za-z0-9]+$/g, '')
+            .replace(/€/g, 'E')
+            .replace(/£/g, 'E')
+            .replace(/¢/g, 'C')
+            .replace(/\$/g, 'S');
+        }
+
+        function cleanCode(prefix, suffix) {
+          return prefix + suffix.replace(/O/g, '0').replace(/[Il]/g, '1').replace(/A$/g, '4');
+        }
+
+        for (let i = 0; i < lines.length; i++) {
+          const line = lines[i];
+          const match = line.match(anchorRegex);
+          if (!match) continue;
+
+          const acuRaw = match[2];
+          const gradeRaw = match[3].toUpperCase();
+          const gp = parseInt(match[4], 10);
+          const cp = parseInt(match[5], 10);
+          const ecu = match[6] ? parseInt(match[6], 10) : NaN;
+
+          // Recover ACU if OCR misread digit (e.g. 'a' for 4)
+          let acu = parseInt(acuRaw, 10);
+          if (isNaN(acu) || acu < 1 || acu > 10) {
+            if (!isNaN(cp) && !isNaN(gp) && gp > 0 && cp % gp === 0) {
+              const derived = cp / gp;
+              if (derived >= 1 && derived <= 10) acu = derived;
+            }
+            if ((isNaN(acu) || acu < 1 || acu > 10) && !isNaN(ecu) && ecu >= 1 && ecu <= 10) {
+              acu = ecu;
+            }
+          }
+          if (isNaN(acu) || acu < 1 || acu > 10) continue;
+
+          // Trust valid Amity GP to recover exact grade (fixes dropped '-' or '+' and CP typos like '3B')
+          let grade = gradeRaw;
+          if (!isNaN(gp) && Object.prototype.hasOwnProperty.call(GP_TO_GRADE, gp)) {
+            grade = GP_TO_GRADE[gp];
+          } else if (gradeRaw === 'AB' || gradeRaw === 'I') {
+            grade = 'F';
+          } else if (!Object.prototype.hasOwnProperty.call(GRADE_POINTS, grade)) {
+            grade = 'B';
+          }
+
+          // Parse left of "100" to strip sidebar text and extract Course Code + Title
+          const leftPart = line.slice(0, match.index).trim();
+          const tokens = leftPart.split(/\s+/).filter(Boolean);
+          let codeIdx = -1;
+          let detectedCode = '';
+
+          for (let t = 0; t < tokens.length; t++) {
+            const norm = normalizeToken(tokens[t]);
+            if (norm.length < 4 || norm.length > 10) continue;
+            const sm = norm.match(strictCodeRegex);
+            if (sm && t < tokens.length - 1) {
+              codeIdx = t;
+              detectedCode = sm[1] + sm[2];
+              continue;
+            }
+            const fm = norm.match(fuzzyCodeRegex);
+            if (fm && t < tokens.length - 1) {
+              codeIdx = t;
+              detectedCode = cleanCode(fm[1], fm[2]);
+            }
+          }
+
+          let titlePart = codeIdx !== -1
+            ? tokens.slice(codeIdx + 1).join(' ')
+            : leftPart.replace(/^[^A-Za-z]*\d*\s*/, '');
+
+          titlePart = titlePart
+            .replace(/\s*[=-]\s*\|\s*$/g, ' - I')
+            .replace(/\s+\|\s*$/g, ' I')
+            .replace(/\|/g, 'I')
+            .replace(/\s+/g, ' ')
+            .trim();
+
+          if (!titlePart && !detectedCode) continue;
+
+          const key = detectedCode ? detectedCode.toUpperCase() : titlePart.toLowerCase().replace(/[^a-z0-9]/g, '');
+          if (seenKeys.has(key)) continue;
+          seenKeys.add(key);
+
+          courses.push({
+            id: uid('ocr'),
+            code: detectedCode,
+            title: detectedCode ? detectedCode + ' — ' + titlePart : titlePart,
+            rawTitle: titlePart,
+            acu: acu,
+            grade: grade,
+            mandatory: titlePart.indexOf('*') !== -1
+          });
+        }
+
+        return { semesterNumber: semesterNumber, courses: courses };
+      }
+
+      async function runOcrScan() {
+        if (isOcrScanning || ocrQueue.length === 0) return;
+        if (typeof window.Tesseract === 'undefined') {
+          showToast('OCR engine is still loading. Please try again in a moment.', true);
+          return;
+        }
+
+        isOcrScanning = true;
+        document.getElementById('ocrIdleState').classList.add('hidden');
+        document.getElementById('ocrProgressState').classList.remove('hidden');
+        document.getElementById('ocrResultSection').classList.add('hidden');
+
+        const statusText = document.getElementById('ocrStatusText');
+        const percentText = document.getElementById('ocrPercentText');
+        const progressBar = document.getElementById('ocrProgressBar');
+
+        const total = ocrQueue.length;
+        const mergedMap = new Map();
+        const seenTitles = new Set();
+        let duplicates = 0;
+        let detectedSem = null;
+        const rawChunks = [];
+
+        try {
+          for (let i = 0; i < total; i++) {
+            statusText.textContent = 'Scanning screenshot ' + (i + 1) + ' of ' + total + '...';
+            const canvas = await preprocessImage(ocrQueue[i].previewUrl);
+            const res = await window.Tesseract.recognize(canvas, 'eng', {
+              logger: function (m) {
+                if (m.status === 'recognizing text' && typeof m.progress === 'number') {
+                  const pct = Math.round(((i + m.progress) / total) * 100);
+                  statusText.textContent = 'Scanning screenshot ' + (i + 1) + ' of ' + total + '... ' + Math.round(m.progress * 100) + '%';
+                  percentText.textContent = pct + '%';
+                  progressBar.style.width = Math.max(5, pct) + '%';
+                }
+              }
+            });
+
+            const text = (res && res.data && res.data.text) ? res.data.text : '';
+            rawChunks.push('=== Screenshot ' + (i + 1) + ' ===\n' + text.trim());
+
+            const parsed = parseAmizoneText(text);
+            if (!detectedSem && parsed.semesterNumber) detectedSem = parsed.semesterNumber;
+
+            parsed.courses.forEach(function (c) {
+              const codeKey = c.code ? c.code.toUpperCase() : '';
+              const titleKey = (c.rawTitle || c.title).toLowerCase().replace(/[^a-z0-9]/g, '');
+              if ((codeKey && mergedMap.has(codeKey)) || (titleKey.length >= 6 && seenTitles.has(titleKey))) {
+                duplicates += 1;
+              } else {
+                mergedMap.set(codeKey || titleKey, c);
+                if (titleKey.length >= 6) seenTitles.add(titleKey);
+              }
+            });
+          }
+
+          progressBar.style.width = '100%';
+          percentText.textContent = '100%';
+
+          ocrReviewCourses = Array.from(mergedMap.values());
+          ocrDetectedSemNumber = detectedSem;
+
+          document.getElementById('ocrRawTextBox').textContent = rawChunks.join('\n\n') || '(No text detected)';
+          document.getElementById('ocrResultSection').classList.remove('hidden');
+
+          const summary = document.getElementById('ocrResultSummary');
+          const tableWrap = document.getElementById('ocrReviewTableWrap');
+          const semBadge = document.getElementById('ocrDetectedSemBadge');
+
+          if (ocrReviewCourses.length === 0) {
+            summary.textContent = 'No Amizone course rows detected. Try Desktop site mode and a clearer screenshot.';
+            tableWrap.classList.add('hidden');
+          } else {
+            summary.textContent = 'Detected ' + ocrReviewCourses.length + ' course' + (ocrReviewCourses.length > 1 ? 's' : '') +
+              (duplicates > 0 ? ' (' + duplicates + ' duplicate' + (duplicates > 1 ? 's' : '') + ' merged)' : '');
+            semBadge.textContent = detectedSem ? 'Detected: Semester ' + detectedSem : '';
+            tableWrap.classList.remove('hidden');
+            renderOcrReviewTable();
+          }
+        } catch (err) {
+          showToast('OCR failed: ' + (err && err.message ? err.message : 'Unknown error'), true);
+        } finally {
+          isOcrScanning = false;
+          document.getElementById('ocrIdleState').classList.remove('hidden');
+          document.getElementById('ocrProgressState').classList.add('hidden');
+        }
+      }
+
+      function renderOcrReviewTable() {
+        const tbody = document.getElementById('ocrReviewTbody');
+        tbody.innerHTML = ocrReviewCourses.map(function (c) {
+          const opts = GRADE_OPTIONS.map(function (g) {
+            return '<option value="' + g + '"' + (c.grade === g ? ' selected' : '') + '>' + g + ' (' + GRADE_POINTS[g] + ')</option>';
+          }).join('');
+          return '<tr class="bg-white dark:bg-slate-900">' +
+            '<td class="py-1.5 px-2"><input type="text" data-ocr-field="title" data-ocr-id="' + escapeHtml(c.id) + '" value="' + escapeHtml(c.title) + '" class="w-full px-2 py-1 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-600" /></td>' +
+            '<td class="py-1.5 px-1.5"><input type="number" min="1" max="10" data-ocr-field="acu" data-ocr-id="' + escapeHtml(c.id) + '" value="' + c.acu + '" class="w-full px-1.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-center tabular-nums" /></td>' +
+            '<td class="py-1.5 px-1.5"><select data-ocr-field="grade" data-ocr-id="' + escapeHtml(c.id) + '" class="w-full px-1.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold">' + opts + '</select></td>' +
+            '<td class="py-1.5 px-1.5 text-center"><input type="checkbox" data-ocr-field="mandatory" data-ocr-id="' + escapeHtml(c.id) + '"' + (c.mandatory ? ' checked' : '') + ' class="w-4 h-4 rounded border-slate-300 text-amber-600 cursor-pointer" /></td>' +
+            '<td class="py-1.5 px-1.5 text-center"><button type="button" data-ocr-delete="' + escapeHtml(c.id) + '" class="text-slate-400 hover:text-rose-600 font-bold text-sm px-1">&times;</button></td>' +
+          '</tr>';
+        }).join('');
+      }
+
+      function applyOcrCourses() {
+        if (!ocrReviewCourses.length) {
+          showToast('No courses to apply.', true);
+          return;
+        }
+        const targetVal = document.getElementById('ocrTargetSelect').value;
+        const imported = ocrReviewCourses.map(function (c) {
+          return {
+            id: uid('c'),
+            title: c.title.trim() || 'Untitled Course',
+            acu: Math.max(1, Math.min(10, Number(c.acu) || 1)),
+            grade: Object.prototype.hasOwnProperty.call(GRADE_POINTS, c.grade) ? c.grade : 'B',
+            mandatory: Boolean(c.mandatory)
+          };
+        });
+
+        if (targetVal && targetVal !== '__new__') {
+          const sem = state.semesters.find(function (s) { return s.id === targetVal; });
+          if (sem) {
+            sem.mode = 'courses';
+            sem.courses = imported;
+            sem.expanded = true;
+            showToast('Imported ' + imported.length + ' courses into ' + sem.name + '.');
+          }
+        } else {
+          state.semesters.forEach(function (s) { s.expanded = false; });
+          const semName = ocrDetectedSemNumber
+            ? 'Semester ' + ocrDetectedSemNumber
+            : 'Semester ' + (state.semesters.length + 1);
+          state.semesters.push({
+            id: uid('sem'),
+            name: semName,
+            mode: 'courses',
+            expanded: true,
+            directAcu: 20,
+            directSgpa: 0,
+            courses: imported
+          });
+          showToast('Created ' + semName + ' with ' + imported.length + ' courses.');
+        }
+
+        closeOcrModal();
+        renderAll(false);
+      }
+
+      /* =====================================================================
+         6. EVENT BINDINGS (STATIC DIRECT + DYNAMIC DELEGATION)
+         ===================================================================== */
+      function bindEvents() {
+        // Collapsible Grading Scale & Formula Card (Starts Collapsed)
+        const btnToggleGradingScale = document.getElementById('btnToggleGradingScale');
+        const gradingScaleBody = document.getElementById('gradingScaleBody');
+        const gradingScaleChevron = document.getElementById('gradingScaleChevron');
+        if (btnToggleGradingScale && gradingScaleBody && gradingScaleChevron) {
+          btnToggleGradingScale.addEventListener('click', function () {
+            const isHidden = gradingScaleBody.classList.toggle('hidden');
+            btnToggleGradingScale.setAttribute('aria-expanded', isHidden ? 'false' : 'true');
+            gradingScaleChevron.classList.toggle('rotate-180', !isHidden);
+          });
+        }
+
+        // Static Header Buttons
+        document.getElementById('btnAddSemester').addEventListener('click', function () {
+          openOcrModal(null, 'manual');
+        });
+
+        document.getElementById('tabAddManual').addEventListener('click', function () {
+          if (!isOcrScanning) setAddModalTab('manual');
+        });
+
+        document.getElementById('tabAddScan').addEventListener('click', function () {
+          setAddModalTab('scan');
+        });
+
+        document.getElementById('btnCancelManual').addEventListener('click', closeOcrModal);
+
+        document.getElementById('btnCreateManualSem').addEventListener('click', function () {
+          const nameInput = document.getElementById('manualSemName');
+          const modeEl = document.querySelector('input[name="manualSemMode"]:checked');
+          const num = state.semesters.length + 1;
+          const semName = (nameInput && nameInput.value.trim()) ? nameInput.value.trim() : 'Semester ' + num;
+          const mode = (modeEl && modeEl.value === 'direct') ? 'direct' : 'courses';
+
+          state.semesters.forEach(function (s) { s.expanded = false; });
+          state.semesters.push({
+            id: uid('sem'),
+            name: semName,
+            mode: mode,
+            expanded: true,
+            directAcu: 20,
+            directSgpa: 0,
+            courses: [
+              { id: uid('c'), title: '', acu: 4, grade: 'A', mandatory: false },
+              { id: uid('c'), title: '', acu: 4, grade: 'A-', mandatory: false },
+              { id: uid('c'), title: '', acu: 3, grade: 'B+', mandatory: false }
+            ]
+          });
+          closeOcrModal();
+          renderAll(false);
+          showToast('Added ' + semName);
+        });
+
+        document.getElementById('btnLoadSample').addEventListener('click', function () {
+          state.semesters = createSampleData();
+          renderAll(false);
+          showToast('Loaded fictional Amity sample data');
+        });
+
+        document.getElementById('btnClearAll').addEventListener('click', function () {
+          document.getElementById('confirmModal').classList.remove('modal-hidden');
+        });
+
+        document.getElementById('btnThemeToggle').addEventListener('click', toggleTheme);
+
+        // Confirm Clear Modal
+        document.getElementById('btnCancelClear').addEventListener('click', function () {
+          document.getElementById('confirmModal').classList.add('modal-hidden');
+        });
+        document.getElementById('confirmBackdrop').addEventListener('click', function () {
+          document.getElementById('confirmModal').classList.add('modal-hidden');
+        });
+        document.getElementById('btnConfirmClear').addEventListener('click', function () {
+          document.getElementById('confirmModal').classList.add('modal-hidden');
+          state.semesters = createBlankState();
+          renderAll(false);
+          showToast('Cleared all semesters');
+        });
+
+        // Expand / Collapse All
+        document.getElementById('btnExpandAll').addEventListener('click', function () {
+          state.semesters.forEach(function (s) { s.expanded = true; });
+          renderAll(false);
+        });
+        document.getElementById('btnCollapseAll').addEventListener('click', function () {
+          state.semesters.forEach(function (s) { s.expanded = false; });
+          renderAll(false);
+        });
+
+        // Target CGPA Planner Inputs
+        document.getElementById('inputTargetCgpa').addEventListener('input', function () { updateTargetPlanner(); });
+        document.getElementById('inputNextCredits').addEventListener('input', function () { updateTargetPlanner(); });
+
+        // Dynamic Semesters Container: Click Delegation
+        document.getElementById('semestersContainer').addEventListener('click', function (e) {
+          const btn = e.target.closest('[data-action]');
+          if (!btn) return;
+          const action = btn.getAttribute('data-action');
+          const semId = btn.getAttribute('data-sem-id');
+          const courseId = btn.getAttribute('data-course-id');
+          const sem = state.semesters.find(function (s) { return s.id === semId; });
+          if (!sem) return;
+
+          if (action === 'toggle-sem') {
+            sem.expanded = !sem.expanded;
+            renderAll(false);
+          } else if (action === 'toggle-mode') {
+            sem.mode = sem.mode === 'courses' ? 'direct' : 'courses';
+            renderAll(false);
+          } else if (action === 'scan-sem') {
+            openOcrModal(sem.id);
+          } else if (action === 'delete-sem') {
+            if (state.semesters.length <= 1) return;
+            state.semesters = state.semesters.filter(function (s) { return s.id !== semId; });
+            renderAll(false);
+            showToast('Deleted semester');
+          } else if (action === 'add-course') {
+            sem.courses.push({ id: uid('c'), title: '', acu: 4, grade: 'A', mandatory: false });
+            renderAll(false);
+          } else if (action === 'delete-course') {
+            sem.courses = sem.courses.filter(function (c) { return c.id !== courseId; });
+            if (sem.courses.length === 0) {
+              sem.courses.push({ id: uid('c'), title: '', acu: 4, grade: 'A', mandatory: false });
+            }
+            renderAll(false);
+          }
+        });
+
+        // Dynamic Semesters Container: Input & Change Delegation
+        function handleSemesterField(e) {
+          const el = e.target.closest('[data-input]');
+          if (!el) return;
+          const field = el.getAttribute('data-input');
+          const semId = el.getAttribute('data-sem-id');
+          const courseId = el.getAttribute('data-course-id');
+          const sem = state.semesters.find(function (s) { return s.id === semId; });
+          if (!sem) return;
+
+          if (field === 'sem-name') {
+            sem.name = el.value;
+            renderAll(true);
+          } else if (field === 'direct-sgpa') {
+            sem.directSgpa = Math.max(0, Math.min(10, Number(el.value) || 0));
+            renderAll(true);
+          } else if (field === 'direct-acu') {
+            sem.directAcu = Math.max(0, Math.min(50, Number(el.value) || 0));
+            renderAll(true);
+          } else {
+            const c = sem.courses.find(function (item) { return item.id === courseId; });
+            if (!c) return;
+            if (field === 'course-title') {
+              c.title = el.value;
+              saveState();
+            } else if (field === 'course-acu') {
+              c.acu = Math.max(0, Math.min(10, Number(el.value) || 0));
+              renderAll(true);
+            } else if (field === 'course-grade') {
+              c.grade = el.value;
+              renderAll(false);
+            } else if (field === 'course-mandatory') {
+              c.mandatory = Boolean(el.checked);
+              renderAll(false);
+            }
+          }
+        }
+        document.getElementById('semestersContainer').addEventListener('input', handleSemesterField);
+        document.getElementById('semestersContainer').addEventListener('change', handleSemesterField);
+
+        // SVG Trajectory Chart Hover/Click
+        document.getElementById('trajectorySvg').addEventListener('mousemove', function (e) {
+          const hit = e.target.closest('[data-chart-index]');
+          if (!hit) return;
+          const idx = parseInt(hit.getAttribute('data-chart-index'), 10);
+          const m = computeMetrics();
+          const res = m.semesterResults[idx];
+          const readout = document.getElementById('chartInfoReadout');
+          if (res && readout) {
+            readout.innerHTML = '<span class="font-semibold text-slate-800 dark:text-slate-200">' + escapeHtml(res.sem.name) + ' (' + res.semAcu + ' ACU)</span>' +
+              '<span class="font-mono font-bold"><span class="text-indigo-600 dark:text-indigo-400">SGPA ' + res.roundedSgpa.toFixed(2) + '</span> &middot; <span class="text-emerald-600 dark:text-emerald-400">CGPA ' + res.roundedCgpa.toFixed(2) + '</span></span>';
+          }
+        });
+
+        // OCR Modal Static Buttons
+        document.getElementById('btnCloseOcr').addEventListener('click', closeOcrModal);
+        document.getElementById('ocrBackdrop').addEventListener('click', closeOcrModal);
+
+        const ocrFileInput = document.getElementById('ocrFileInput');
+        const ocrDropZone = document.getElementById('ocrDropZone');
+
+        ocrDropZone.addEventListener('click', function () {
+          if (!isOcrScanning) ocrFileInput.click();
+        });
+        document.getElementById('btnOcrAddMore').addEventListener('click', function () {
+          if (!isOcrScanning) ocrFileInput.click();
+        });
+        ocrFileInput.addEventListener('change', function (e) {
+          addFilesToQueue(e.target.files);
+          e.target.value = '';
+        });
+
+        ocrDropZone.addEventListener('dragover', function (e) {
+          e.preventDefault();
+          ocrDropZone.classList.add('ring-2', 'ring-indigo-500');
+        });
+        ocrDropZone.addEventListener('dragleave', function () {
+          ocrDropZone.classList.remove('ring-2', 'ring-indigo-500');
+        });
+        ocrDropZone.addEventListener('drop', function (e) {
+          e.preventDefault();
+          ocrDropZone.classList.remove('ring-2', 'ring-indigo-500');
+          if (e.dataTransfer && e.dataTransfer.files) addFilesToQueue(e.dataTransfer.files);
+        });
+
+        // Ctrl+V Paste when OCR Modal is open
+        window.addEventListener('paste', function (e) {
+          if (document.getElementById('ocrModal').classList.contains('modal-hidden') || isOcrScanning) return;
+          const items = (e.clipboardData || {}).items;
+          if (!items) return;
+          const files = [];
+          for (let i = 0; i < items.length; i++) {
+            if (items[i].type && items[i].type.indexOf('image/') === 0) {
+              const f = items[i].getAsFile();
+              if (f) files.push(f);
+            }
+          }
+          if (files.length) addFilesToQueue(files);
+        });
+
+        document.getElementById('btnOcrClearQueue').addEventListener('click', function () {
+          if (isOcrScanning) return;
+          ocrQueue = [];
+          renderOcrQueue();
+        });
+
+        document.getElementById('btnRunOcrScan').addEventListener('click', runOcrScan);
+
+        document.getElementById('ocrThumbGrid').addEventListener('click', function (e) {
+          const btn = e.target.closest('[data-remove-img]');
+          if (!btn || isOcrScanning) return;
+          const id = btn.getAttribute('data-remove-img');
+          ocrQueue = ocrQueue.filter(function (item) { return item.id !== id; });
+          renderOcrQueue();
+        });
+
+        document.getElementById('btnAddOcrRow').addEventListener('click', function () {
+          ocrReviewCourses.push({ id: uid('ocr'), code: '', title: '', rawTitle: '', acu: 4, grade: 'A', mandatory: false });
+          renderOcrReviewTable();
+        });
+
+        document.getElementById('btnApplyOcr').addEventListener('click', applyOcrCourses);
+
+        // OCR Review Table Delegation
+        const ocrTbody = document.getElementById('ocrReviewTbody');
+        ocrTbody.addEventListener('click', function (e) {
+          const btn = e.target.closest('[data-ocr-delete]');
+          if (!btn) return;
+          const id = btn.getAttribute('data-ocr-delete');
+          ocrReviewCourses = ocrReviewCourses.filter(function (c) { return c.id !== id; });
+          renderOcrReviewTable();
+        });
+        function handleOcrReviewChange(e) {
+          const el = e.target.closest('[data-ocr-field]');
+          if (!el) return;
+          const field = el.getAttribute('data-ocr-field');
+          const id = el.getAttribute('data-ocr-id');
+          const c = ocrReviewCourses.find(function (item) { return item.id === id; });
+          if (!c) return;
+          if (field === 'title') c.title = el.value;
+          else if (field === 'acu') c.acu = Math.max(1, Math.min(10, Number(el.value) || 1));
+          else if (field === 'grade') c.grade = el.value;
+          else if (field === 'mandatory') c.mandatory = Boolean(el.checked);
+        }
+        ocrTbody.addEventListener('input', handleOcrReviewChange);
+        ocrTbody.addEventListener('change', handleOcrReviewChange);
+
+        // Escape key closes open modals
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape') {
+            document.getElementById('confirmModal').classList.add('modal-hidden');
+            closeOcrModal();
+          }
+        });
+      }
+
+      /* =====================================================================
+         7. INITIALIZE
+         ===================================================================== */
+      restoreTheme();
+      loadState();
+      bindEvents();
+      renderAll(false);
+    })();
+  </script>
+</body>
+</html>
